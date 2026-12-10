@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,9 +27,11 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Percent
 import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -64,12 +65,18 @@ import com.boosmap.controlviajes.data.ParsedBackup
 import com.boosmap.controlviajes.data.entity.TasaImpuestoEntity
 import com.boosmap.controlviajes.ui.BoosterViewModel
 import com.boosmap.controlviajes.ui.components.MigrarCuentaWebDialog
+import com.boosmap.controlviajes.ui.theme.AccentBrand
 import com.boosmap.controlviajes.ui.theme.AmberBadge
 import com.boosmap.controlviajes.ui.theme.AmberContainer
-import com.boosmap.controlviajes.ui.theme.CrimsonPrimary
-import com.boosmap.controlviajes.ui.theme.CrimsonSoft
+import com.boosmap.controlviajes.ui.theme.BorderSubtle
+import com.boosmap.controlviajes.ui.theme.CardWhite
+import com.boosmap.controlviajes.ui.theme.DeleteMuted
 import com.boosmap.controlviajes.ui.theme.GreenAction
 import com.boosmap.controlviajes.ui.theme.GreenContainer
+import com.boosmap.controlviajes.ui.theme.SlateDark
+import com.boosmap.controlviajes.ui.theme.SurfaceSubtle
+import com.boosmap.controlviajes.ui.theme.TextPrimary
+import com.boosmap.controlviajes.ui.theme.TextSecondary
 import com.boosmap.controlviajes.util.DriveBackupHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -95,7 +102,6 @@ fun AjustesScreen(
     var showTasaDialog by remember { mutableStateOf(false) }
     var editingTasa by remember { mutableStateOf<TasaImpuestoEntity?>(null) }
 
-    // Launcher: Restaurar copia de seguridad (abre el selector de Android donde aparece Google Drive)
     val restoreLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -133,31 +139,32 @@ fun AjustesScreen(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = CardWhite),
+                border = BorderStroke(1.dp, BorderSubtle),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column(
                     modifier = Modifier.padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Backup, contentDescription = null, tint = CrimsonPrimary)
+                        Icon(Icons.Default.Backup, contentDescription = null, tint = SlateDark)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "Copia de seguridad",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary
                         )
                     }
 
                     Text(
                         text = "Tus datos viven solo en este celular. Guarda una copia en tu Google Drive de vez en cuando para recuperar todo si cambias, pierdes o te roban el teléfono.",
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        fontSize = 13.sp,
+                        color = TextSecondary
                     )
 
-                    // Estado último respaldo
                     Surface(
                         color = if (ultimoRespaldo != null) GreenContainer else AmberContainer,
                         shape = RoundedCornerShape(10.dp),
@@ -187,7 +194,6 @@ fun AjustesScreen(
                         }
                     }
 
-                    // Botón principal: Guardar en Google Drive
                     Button(
                         onClick = {
                             scope.launch {
@@ -202,7 +208,8 @@ fun AjustesScreen(
                                 }
                             }
                         },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = SlateDark)
                     ) {
                         Icon(Icons.Default.Backup, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
@@ -212,7 +219,6 @@ fun AjustesScreen(
                         )
                     }
 
-                    // Enviar por WhatsApp / Correo
                     OutlinedButton(
                         onClick = {
                             scope.launch {
@@ -226,19 +232,22 @@ fun AjustesScreen(
                                 }
                             }
                         },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        border = BorderStroke(1.dp, BorderSubtle),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary)
                     ) {
                         Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Enviar copia por WhatsApp / Correo")
                     }
 
-                    // Restaurar desde Google Drive o teléfono
                     OutlinedButton(
                         onClick = {
                             restoreLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
                         },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        border = BorderStroke(1.dp, BorderSubtle),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary)
                     ) {
                         Icon(Icons.Default.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
@@ -246,43 +255,70 @@ fun AjustesScreen(
                     }
 
                     Text(
-                        text = "Tip: Android también respalda automáticamente tu base de datos si tienes activada la copia de seguridad de Google en el teléfono.",
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = "Además, Android respalda automáticamente tu base de datos en tu cuenta Google si tienes la copia de seguridad del teléfono activada.",
+                        fontSize = 12.sp,
+                        color = TextSecondary
                     )
                 }
             }
         }
 
-        // --- CARD 2: TRAER DATOS DE LA WEB ---
+        // --- CARD 2: TRAER DATOS DE LA WEB (TEMPORAL) ---
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = CardWhite),
+                border = BorderStroke(1.dp, BorderSubtle),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column(
                     modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.CloudDownload, contentDescription = null, tint = CrimsonPrimary)
+                        Icon(Icons.Default.CloudDownload, contentDescription = null, tint = SlateDark)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "Cuenta web anterior",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary
                         )
                     }
-                    Text(
-                        text = "¿Usabas la versión web? Trae tus rutas y viajes directo ingresando tu usuario y contraseña.",
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+
+                    Surface(
+                        color = AmberContainer,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(10.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Schedule,
+                                contentDescription = null,
+                                tint = AmberBadge,
+                                modifier = Modifier
+                                    .padding(top = 1.dp)
+                                    .size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Opción temporal de transición: estará disponible solo mientras el sitio web siga activo para cambiarte a Android. Después de traer tus datos, protege tu historial usando la Copia de seguridad en Google Drive.",
+                                fontSize = 12.sp,
+                                color = AmberBadge,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+
                     OutlinedButton(
                         onClick = { showMigrarWebDialog = true },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        border = BorderStroke(1.dp, BorderSubtle),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary)
                     ) {
                         Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
@@ -296,9 +332,10 @@ fun AjustesScreen(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = CardWhite),
+                border = BorderStroke(1.dp, BorderSubtle),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column(
                     modifier = Modifier.padding(14.dp),
@@ -310,12 +347,13 @@ fun AjustesScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Percent, contentDescription = null, tint = CrimsonPrimary)
+                            Icon(Icons.Default.Percent, contentDescription = null, tint = SlateDark)
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "Retención Boleta (SII)",
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                color = TextPrimary
                             )
                         }
                         TextButton(
@@ -324,19 +362,19 @@ fun AjustesScreen(
                                 showTasaDialog = true
                             }
                         ) {
-                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.Add, contentDescription = null, tint = AccentBrand, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Agregar año")
+                            Text("Agregar año", color = AccentBrand, fontWeight = FontWeight.SemiBold)
                         }
                     }
 
                     Text(
                         text = "Los viajes de diciembre usan automáticamente la tasa del año siguiente (ya que se pagan en enero). Puedes editar o agregar años futuros como 2029+.",
                         fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = TextSecondary
                     )
 
-                    HorizontalDivider()
+                    HorizontalDivider(color = BorderSubtle)
 
                     tasas.forEachIndexed { idx, tasa ->
                         Row(
@@ -349,12 +387,13 @@ fun AjustesScreen(
                                 Text(
                                     text = "Año ${tasa.anio}",
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 14.sp
+                                    fontSize = 14.sp,
+                                    color = TextPrimary
                                 )
                                 Text(
                                     text = "Retención ${tasa.porcentaje}% · Factor ${String.format("%.4f", tasa.factor)}",
                                     fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = TextSecondary
                                 )
                             }
                             IconButton(
@@ -363,16 +402,16 @@ fun AjustesScreen(
                                     showTasaDialog = true
                                 }
                             ) {
-                                Icon(Icons.Default.Edit, contentDescription = "Editar año")
+                                Icon(Icons.Default.Edit, contentDescription = "Editar año", tint = TextSecondary)
                             }
                             if (tasas.size > 1) {
                                 IconButton(onClick = { viewModel.eliminarTasaImpuesto(tasa.anio) }) {
-                                    Icon(Icons.Default.Delete, contentDescription = "Eliminar año", tint = CrimsonPrimary)
+                                    Icon(Icons.Default.Delete, contentDescription = "Eliminar año", tint = DeleteMuted)
                                 }
                             }
                         }
                         if (idx < tasas.lastIndex) {
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+                            HorizontalDivider(color = BorderSubtle.copy(alpha = 0.6f))
                         }
                     }
                 }
@@ -383,9 +422,10 @@ fun AjustesScreen(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = CrimsonSoft),
-                border = BorderStroke(1.dp, CrimsonPrimary.copy(alpha = 0.25f))
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = SurfaceSubtle),
+                border = BorderStroke(1.dp, BorderSubtle),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Row(
                     modifier = Modifier.padding(14.dp),
@@ -394,20 +434,20 @@ fun AjustesScreen(
                     Icon(
                         imageVector = Icons.Default.CloudOff,
                         contentDescription = null,
-                        tint = CrimsonPrimary,
-                        modifier = Modifier.size(32.dp)
+                        tint = SlateDark,
+                        modifier = Modifier.size(30.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text(
                             text = "Booster Viajes v${BuildConfig.VERSION_NAME}",
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                            color = TextPrimary
                         )
                         Text(
                             text = "100% offline y gratuita. Tu base de datos vive solo en tu dispositivo, sin cuentas ni servidores externos.",
                             fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = TextSecondary
                         )
                     }
                 }
@@ -415,7 +455,6 @@ fun AjustesScreen(
         }
     }
 
-    // --- DIALOG MIGRACIÓN DIRECTA DESDE WEB ---
     if (showMigrarWebDialog) {
         MigrarCuentaWebDialog(
             viewModel = viewModel,
@@ -427,18 +466,17 @@ fun AjustesScreen(
         )
     }
 
-    // --- DIALOG CONFIRMAR RESTAURACIÓN DE RESPALDO ---
     pendingRestore?.let { backup ->
         AlertDialog(
             onDismissRequest = { pendingRestore = null },
-            title = { Text("Restaurar copia de seguridad", fontWeight = FontWeight.Bold) },
+            title = { Text("Restaurar copia de seguridad", fontWeight = FontWeight.Bold, color = TextPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (backup.exportedAt.isNotEmpty()) {
                         Text(
                             text = "Respaldo del ${backup.exportedAt.take(10)}",
                             fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = TextSecondary
                         )
                     }
                     Text(
@@ -446,22 +484,23 @@ fun AjustesScreen(
                             "• ${backup.viajesConDetalles.size} viajes\n" +
                             "• ${backup.totalExtras} bonos/extras\n" +
                             "• ${backup.totalPeajes} peajes",
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 14.sp
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp,
+                        color = TextPrimary
                     )
-                    HorizontalDivider()
+                    HorizontalDivider(color = BorderSubtle)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selected = reemplazarTodo, onClick = { reemplazarTodo = true })
                         Column {
-                            Text("Reemplazar todo (recomendado)", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                            Text("Deja el teléfono exactamente como estaba en este respaldo.", fontSize = 11.sp)
+                            Text("Reemplazar todo (recomendado)", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = TextPrimary)
+                            Text("Deja el teléfono exactamente como estaba en este respaldo.", fontSize = 12.sp, color = TextSecondary)
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selected = !reemplazarTodo, onClick = { reemplazarTodo = false })
                         Column {
-                            Text("Combinar", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                            Text("Agrega los viajes del respaldo sin borrar los actuales.", fontSize = 11.sp)
+                            Text("Combinar", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = TextPrimary)
+                            Text("Agrega los viajes del respaldo sin borrar los actuales.", fontSize = 12.sp, color = TextSecondary)
                         }
                     }
                 }
@@ -486,7 +525,8 @@ fun AjustesScreen(
                                 )
                             }
                         }
-                    }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = SlateDark)
                 ) { Text("Restaurar") }
             },
             dismissButton = {
@@ -495,7 +535,6 @@ fun AjustesScreen(
         )
     }
 
-    // --- DIALOG AGREGAR / EDITAR TASA DE IMPUESTO ---
     if (showTasaDialog) {
         val sugerido = (tasas.maxOfOrNull { it.anio } ?: LocalDate.now().year) + 1
         var anioText by remember(editingTasa) { mutableStateOf((editingTasa?.anio ?: sugerido).toString()) }
@@ -506,7 +545,8 @@ fun AjustesScreen(
             title = {
                 Text(
                     if (editingTasa != null) "Editar retención ${editingTasa!!.anio}"
-                    else "Agregar tasa de retención"
+                    else "Agregar tasa de retención",
+                    fontWeight = FontWeight.Bold
                 )
             },
             text = {

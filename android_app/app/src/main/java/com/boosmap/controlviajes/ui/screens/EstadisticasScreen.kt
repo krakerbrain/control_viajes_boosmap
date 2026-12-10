@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DatePicker
@@ -63,11 +64,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.boosmap.controlviajes.ui.BoosterViewModel
 import com.boosmap.controlviajes.ui.PuntoGraficoMes
+import com.boosmap.controlviajes.ui.theme.AccentBrand
 import com.boosmap.controlviajes.ui.theme.AmberBadge
 import com.boosmap.controlviajes.ui.theme.AmberContainer
 import com.boosmap.controlviajes.ui.theme.BlueChart
-import com.boosmap.controlviajes.ui.theme.CrimsonPrimary
-import com.boosmap.controlviajes.ui.theme.CrimsonSoft
+import com.boosmap.controlviajes.ui.theme.BorderSubtle
+import com.boosmap.controlviajes.ui.theme.CardWhite
+import com.boosmap.controlviajes.ui.theme.SlateDark
+import com.boosmap.controlviajes.ui.theme.SurfaceSubtle
+import com.boosmap.controlviajes.ui.theme.TextPrimary
+import com.boosmap.controlviajes.ui.theme.TextSecondary
 import com.boosmap.controlviajes.util.Formatters
 import java.time.Instant
 import java.time.LocalDate
@@ -128,9 +134,10 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = CardWhite),
+                border = BorderStroke(1.dp, BorderSubtle),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column(
                     modifier = Modifier.padding(14.dp),
@@ -156,7 +163,7 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                         ) {
                             mesesDisponibles.forEach { ym ->
                                 DropdownMenuItem(
-                                    text = { Text("${Formatters.nombreMes(ym.monthValue)} ${ym.year}") },
+                                    text = { Text("${Formatters.nombreMes(ym.monthValue)} ${ym.year}", color = TextPrimary) },
                                     onClick = {
                                         viewModel.seleccionarMesEstadisticas(ym)
                                         mesExpanded = false
@@ -168,8 +175,8 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
 
                     Text(
                         text = "Retención aplicada (${tasaMes.anio}): ${tasaMes.porcentaje}%",
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        fontSize = 12.sp,
+                        color = TextSecondary
                     )
 
                     Row(
@@ -186,6 +193,7 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                                 title = "Bonos/Extras",
                                 value = resumenMes.conteoExtras.toString(),
                                 containerColor = AmberContainer,
+                                titleColor = AmberBadge,
                                 valueColor = AmberBadge,
                                 modifier = Modifier.weight(1f)
                             )
@@ -216,12 +224,16 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                                 title = "Extras Bruto",
                                 value = Formatters.formatClp(extrasBruto),
                                 containerColor = AmberContainer,
+                                titleColor = AmberBadge,
+                                valueColor = AmberBadge,
                                 modifier = Modifier.weight(1f)
                             )
                             StatTile(
                                 title = "Extras Líquido",
                                 value = Formatters.formatClp(resumenMes.montoExtras),
                                 containerColor = AmberContainer,
+                                titleColor = AmberBadge,
+                                valueColor = AmberBadge,
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -234,15 +246,16 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                         StatTile(
                             title = "TOTAL BRUTO",
                             value = Formatters.formatClp(totalBruto),
-                            containerColor = CrimsonSoft,
-                            valueColor = CrimsonPrimary,
+                            containerColor = SurfaceSubtle,
+                            titleColor = TextSecondary,
+                            valueColor = TextPrimary,
                             modifier = Modifier.weight(1f)
                         )
                         StatTile(
                             title = "TOTAL LÍQUIDO",
                             value = Formatters.formatClp(totalLiquido),
-                            containerColor = CrimsonPrimary,
-                            titleColor = Color.White.copy(alpha = 0.85f),
+                            containerColor = SlateDark,
+                            titleColor = Color.White.copy(alpha = 0.8f),
                             valueColor = Color.White,
                             modifier = Modifier.weight(1f)
                         )
@@ -250,7 +263,7 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
 
                     if (resumenMes.conteoPeajes > 0) {
                         Surface(
-                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            color = SurfaceSubtle,
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -261,12 +274,13 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                                 Text(
                                     text = "Peajes (${resumenMes.conteoPeajes}): ${Formatters.formatClp(resumenMes.montoPeajes)}",
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
+                                    fontSize = 13.sp,
+                                    color = TextPrimary
                                 )
                                 Text(
-                                    text = "**Los peajes no afectan el total bruto ni líquido**",
-                                    fontSize = 11.sp,
-                                    color = CrimsonPrimary
+                                    text = "Los peajes no afectan el total bruto ni líquido",
+                                    fontSize = 12.sp,
+                                    color = TextSecondary
                                 )
                             }
                         }
@@ -279,19 +293,21 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = CardWhite),
+                border = BorderStroke(1.dp, BorderSubtle),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text(
                         text = "Últimos 6 meses",
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        color = TextPrimary
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        LegendDot(color = CrimsonPrimary, label = "Ingresos (líq.)")
+                        LegendDot(color = AccentBrand, label = "Ingresos (líq.)")
                         LegendDot(color = BlueChart, label = "Viajes")
                     }
                     Spacer(modifier = Modifier.height(12.dp))
@@ -304,23 +320,25 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = CardWhite),
+                border = BorderStroke(1.dp, BorderSubtle),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text(
                         text = "Viajes por ruta (${Formatters.nombreMes(mesSeleccionado.monthValue)})",
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        color = TextPrimary
                     )
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    // Header ordenable
+                    // Header ordenable sobrio
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(CrimsonSoft, RoundedCornerShape(8.dp))
+                            .background(SurfaceSubtle, RoundedCornerShape(8.dp))
                             .padding(horizontal = 10.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -336,12 +354,12 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                                 },
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Destino", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = CrimsonPrimary)
+                            Text("Destino", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = TextPrimary)
                             if (ordenTabla == OrdenTabla.DESTINO_ASC || ordenTabla == OrdenTabla.DESTINO_DESC) {
                                 Icon(
                                     imageVector = if (ordenTabla == OrdenTabla.DESTINO_ASC) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward,
                                     contentDescription = null,
-                                    tint = CrimsonPrimary,
+                                    tint = TextPrimary,
                                     modifier = Modifier.size(14.dp)
                                 )
                             }
@@ -359,12 +377,12 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                             horizontalArrangement = Arrangement.End,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Viajes", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = CrimsonPrimary)
+                            Text("Viajes", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = TextPrimary)
                             if (ordenTabla == OrdenTabla.CONTEO_ASC || ordenTabla == OrdenTabla.CONTEO_DESC) {
                                 Icon(
                                     imageVector = if (ordenTabla == OrdenTabla.CONTEO_ASC) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward,
                                     contentDescription = null,
-                                    tint = CrimsonPrimary,
+                                    tint = TextPrimary,
                                     modifier = Modifier.size(14.dp)
                                 )
                             }
@@ -373,7 +391,7 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                             text = "Líquido",
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
-                            color = CrimsonPrimary,
+                            color = TextPrimary,
                             textAlign = TextAlign.End,
                             modifier = Modifier.weight(1f)
                         )
@@ -383,7 +401,7 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                         Text(
                             text = "Sin viajes en este mes.",
                             fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = TextSecondary,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 16.dp),
@@ -394,26 +412,29 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                    .padding(horizontal = 10.dp, vertical = 9.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(row.destino, fontSize = 13.sp, modifier = Modifier.weight(1.4f))
+                                Text(row.destino, fontSize = 13.sp, color = TextPrimary, modifier = Modifier.weight(1.4f))
                                 Text(
                                     row.conteo.toString(),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp,
+                                    color = TextPrimary,
                                     textAlign = TextAlign.End,
                                     modifier = Modifier.weight(0.8f)
                                 )
                                 Text(
                                     Formatters.formatClp(row.ingreso),
                                     fontSize = 13.sp,
+                                    color = TextPrimary,
+                                    fontWeight = FontWeight.Medium,
                                     textAlign = TextAlign.End,
                                     modifier = Modifier.weight(1f)
                                 )
                             }
                             if (idx < viajesPorRutaOrdenados.lastIndex) {
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+                                HorizontalDivider(color = BorderSubtle.copy(alpha = 0.6f))
                             }
                         }
                     }
@@ -425,9 +446,10 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = CardWhite),
+                border = BorderStroke(1.dp, BorderSubtle),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Row(
@@ -438,17 +460,19 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.FilterList, contentDescription = null, tint = CrimsonPrimary)
+                            Icon(Icons.Default.FilterList, contentDescription = null, tint = SlateDark)
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = "Filtros por ruta y fecha",
                                 style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                color = TextPrimary
                             )
                         }
                         Icon(
                             imageVector = if (filtrosAbiertos) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                            contentDescription = null
+                            contentDescription = null,
+                            tint = TextSecondary
                         )
                     }
 
@@ -474,7 +498,7 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                                 onDismissRequest = { filtroRutaExpanded = false }
                             ) {
                                 DropdownMenuItem(
-                                    text = { Text("Todas las rutas") },
+                                    text = { Text("Todas las rutas", color = TextPrimary) },
                                     onClick = {
                                         filtroRuta = ""
                                         filtroRutaExpanded = false
@@ -482,7 +506,7 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                                 )
                                 rutas.forEach { r ->
                                     DropdownMenuItem(
-                                        text = { Text(r.ruta) },
+                                        text = { Text(r.ruta, color = TextPrimary) },
                                         onClick = {
                                             filtroRuta = r.ruta
                                             filtroRutaExpanded = false
@@ -501,25 +525,31 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                             OutlinedButton(
                                 onClick = { pickFechaTarget = "desde" },
                                 modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(10.dp)
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, BorderSubtle),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary)
                             ) {
-                                Icon(Icons.Default.CalendarToday, contentDescription = null, modifier = Modifier.size(15.dp))
+                                Icon(Icons.Default.CalendarToday, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(15.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
                                     text = filtroDesde?.format(Formatters.displayDateSlashFormatter) ?: "Desde",
-                                    fontSize = 12.sp
+                                    fontSize = 12.sp,
+                                    color = TextPrimary
                                 )
                             }
                             OutlinedButton(
                                 onClick = { pickFechaTarget = "hasta" },
                                 modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(10.dp)
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, BorderSubtle),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary)
                             ) {
-                                Icon(Icons.Default.CalendarToday, contentDescription = null, modifier = Modifier.size(15.dp))
+                                Icon(Icons.Default.CalendarToday, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(15.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
                                     text = filtroHasta?.format(Formatters.displayDateSlashFormatter) ?: "Hasta",
-                                    fontSize = 12.sp
+                                    fontSize = 12.sp,
+                                    color = TextPrimary
                                 )
                             }
                         }
@@ -537,12 +567,15 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                                     filtroHasta = null
                                     viewModel.limpiarFiltro()
                                 },
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f),
+                                border = BorderStroke(1.dp, BorderSubtle),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary)
                             ) { Text("Limpiar") }
 
                             Button(
                                 onClick = { viewModel.aplicarFiltro(filtroRuta, filtroDesde, filtroHasta) },
-                                modifier = Modifier.weight(1.3f)
+                                modifier = Modifier.weight(1.3f),
+                                colors = ButtonDefaults.buttonColors(containerColor = SlateDark)
                             ) {
                                 Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -556,7 +589,7 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                             val sumaIngreso = resultadosFiltro.sumOf { it.ingreso }
 
                             Surface(
-                                color = CrimsonSoft,
+                                color = SurfaceSubtle,
                                 shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -570,13 +603,13 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                                         text = "Viajes: $sumaViajes",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp,
-                                        color = CrimsonPrimary
+                                        color = TextPrimary
                                     )
                                     Text(
                                         text = "Total (líq.): ${Formatters.formatClp(sumaIngreso)}",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp,
-                                        color = CrimsonPrimary
+                                        color = AccentBrand
                                     )
                                 }
                             }
@@ -587,7 +620,7 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                                 Text(
                                     text = "No se encontraron viajes con ese filtro.",
                                     fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = TextSecondary,
                                     modifier = Modifier.padding(vertical = 8.dp)
                                 )
                             } else {
@@ -595,26 +628,28 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 6.dp, vertical = 6.dp),
+                                            .padding(horizontal = 6.dp, vertical = 7.dp),
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
-                                        Text(row.destino, fontSize = 13.sp, modifier = Modifier.weight(1.4f))
+                                        Text(row.destino, fontSize = 13.sp, color = TextPrimary, modifier = Modifier.weight(1.4f))
                                         Text(
                                             "${row.conteo} viaje(s)",
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.SemiBold,
+                                            color = TextPrimary,
                                             textAlign = TextAlign.End,
                                             modifier = Modifier.weight(0.8f)
                                         )
                                         Text(
                                             Formatters.formatClp(row.ingreso),
                                             fontSize = 13.sp,
+                                            color = TextPrimary,
                                             textAlign = TextAlign.End,
                                             modifier = Modifier.weight(1f)
                                         )
                                     }
                                     if (i < resultadosFiltro.lastIndex) {
-                                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+                                        HorizontalDivider(color = BorderSubtle.copy(alpha = 0.6f))
                                     }
                                 }
                             }
@@ -625,7 +660,6 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
         }
     }
 
-    // DatePicker para filtros Desde / Hasta
     pickFechaTarget?.let { target ->
         val initial = (if (target == "desde") filtroDesde else filtroHasta) ?: LocalDate.now()
         val pickerState = rememberDatePickerState(
@@ -642,7 +676,7 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                         }
                         pickFechaTarget = null
                     }
-                ) { Text("Aceptar") }
+                ) { Text("Aceptar", fontWeight = FontWeight.SemiBold) }
             },
             dismissButton = {
                 TextButton(onClick = { pickFechaTarget = null }) { Text("Cancelar") }
@@ -658,9 +692,9 @@ private fun StatTile(
     title: String,
     value: String,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceVariant,
-    titleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    valueColor: Color = MaterialTheme.colorScheme.onSurface
+    containerColor: Color = SurfaceSubtle,
+    titleColor: Color = TextSecondary,
+    valueColor: Color = TextPrimary
 ) {
     Surface(
         color = containerColor,
@@ -668,10 +702,10 @@ private fun StatTile(
         modifier = modifier
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(text = title, fontSize = 11.sp, color = titleColor, fontWeight = FontWeight.Medium)
+            Text(text = title, fontSize = 11.sp, color = titleColor, fontWeight = FontWeight.SemiBold)
             Spacer(modifier = Modifier.height(2.dp))
             Text(text = value, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = valueColor)
         }
@@ -687,7 +721,7 @@ private fun LegendDot(color: Color, label: String) {
                 .background(color, CircleShape)
         )
         Spacer(modifier = Modifier.width(6.dp))
-        Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(label, fontSize = 12.sp, color = TextSecondary, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -699,7 +733,6 @@ private fun SixMonthBarChart(puntos: List<PuntoGraficoMes>) {
     val maxViajes = (puntos.maxOfOrNull { it.viajes } ?: 1).coerceAtLeast(1)
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        // Valores compactos arriba
         Row(modifier = Modifier.fillMaxWidth()) {
             puntos.forEach { p ->
                 Column(
@@ -709,13 +742,14 @@ private fun SixMonthBarChart(puntos: List<PuntoGraficoMes>) {
                     Text(
                         text = if (p.ingreso > 0) Formatters.formatCompactClp(p.ingreso) else "-",
                         fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = CrimsonPrimary,
+                        fontWeight = FontWeight.Bold,
+                        color = AccentBrand,
                         maxLines = 1
                     )
                     Text(
                         text = if (p.viajes > 0) "${p.viajes}v" else "",
-                        fontSize = 9.sp,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
                         color = BlueChart,
                         maxLines = 1
                     )
@@ -725,7 +759,6 @@ private fun SixMonthBarChart(puntos: List<PuntoGraficoMes>) {
 
         Spacer(modifier = Modifier.height(6.dp))
 
-        // Canvas de barras
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
@@ -736,11 +769,10 @@ private fun SixMonthBarChart(puntos: List<PuntoGraficoMes>) {
             val gap = 4.dp.toPx()
             val baselineY = size.height
 
-            // Líneas guía horizontales
             for (i in 0..2) {
                 val y = size.height * (i / 2f)
                 drawLine(
-                    color = Color(0xFFE0E0E0),
+                    color = Color(0xFFD5DCE4),
                     start = Offset(0f, y),
                     end = Offset(size.width, y),
                     strokeWidth = 1.dp.toPx()
@@ -753,7 +785,7 @@ private fun SixMonthBarChart(puntos: List<PuntoGraficoMes>) {
                 val ingresoH = (p.ingreso.toFloat() / maxIngreso.toFloat()) * (size.height - 4.dp.toPx())
                 if (ingresoH > 0f) {
                     drawRoundRect(
-                        color = CrimsonPrimary,
+                        color = AccentBrand,
                         topLeft = Offset(centerX - barWidth - gap / 2f, baselineY - ingresoH),
                         size = Size(barWidth, ingresoH),
                         cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
@@ -774,14 +806,13 @@ private fun SixMonthBarChart(puntos: List<PuntoGraficoMes>) {
 
         Spacer(modifier = Modifier.height(6.dp))
 
-        // Etiquetas de meses
         Row(modifier = Modifier.fillMaxWidth()) {
             puntos.forEach { p ->
                 Text(
                     text = p.labelCorto,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = TextSecondary,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f)
                 )

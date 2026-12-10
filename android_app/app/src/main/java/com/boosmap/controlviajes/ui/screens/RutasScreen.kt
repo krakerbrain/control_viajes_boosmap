@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -30,6 +31,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +55,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -61,8 +64,14 @@ import com.boosmap.controlviajes.data.RegionChile
 import com.boosmap.controlviajes.data.entity.RutaEntity
 import com.boosmap.controlviajes.data.entity.TasaImpuestoEntity
 import com.boosmap.controlviajes.ui.BoosterViewModel
-import com.boosmap.controlviajes.ui.theme.CrimsonPrimary
-import com.boosmap.controlviajes.ui.theme.CrimsonSoft
+import com.boosmap.controlviajes.ui.theme.AccentBrand
+import com.boosmap.controlviajes.ui.theme.BorderSubtle
+import com.boosmap.controlviajes.ui.theme.CardWhite
+import com.boosmap.controlviajes.ui.theme.DeleteMuted
+import com.boosmap.controlviajes.ui.theme.SlateDark
+import com.boosmap.controlviajes.ui.theme.SurfaceSubtle
+import com.boosmap.controlviajes.ui.theme.TextPrimary
+import com.boosmap.controlviajes.ui.theme.TextSecondary
 import com.boosmap.controlviajes.util.Formatters
 import kotlinx.coroutines.launch
 
@@ -78,16 +87,32 @@ fun RutasScreen(
     var tabIndex by remember { mutableIntStateOf(0) }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        TabRow(selectedTabIndex = tabIndex) {
+        TabRow(
+            selectedTabIndex = tabIndex,
+            containerColor = CardWhite,
+            contentColor = TextPrimary
+        ) {
             Tab(
                 selected = tabIndex == 0,
                 onClick = { tabIndex = 0 },
-                text = { Text("Mis Rutas (${rutas.size})") }
+                text = {
+                    Text(
+                        "Mis Rutas (${rutas.size})",
+                        fontWeight = if (tabIndex == 0) FontWeight.Bold else FontWeight.Medium,
+                        color = if (tabIndex == 0) TextPrimary else TextSecondary
+                    )
+                }
             )
             Tab(
                 selected = tabIndex == 1,
                 onClick = { tabIndex = 1 },
-                text = { Text("Modificar Montos") }
+                text = {
+                    Text(
+                        "Modificar Montos",
+                        fontWeight = if (tabIndex == 1) FontWeight.Bold else FontWeight.Medium,
+                        color = if (tabIndex == 1) TextPrimary else TextSecondary
+                    )
+                }
             )
         }
 
@@ -143,19 +168,22 @@ private fun MisRutasTab(
         if (rutas.isEmpty()) {
             item {
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = CrimsonSoft),
-                    shape = RoundedCornerShape(14.dp)
+                    colors = CardDefaults.cardColors(containerColor = SurfaceSubtle),
+                    border = BorderStroke(1.dp, BorderSubtle),
+                    shape = RoundedCornerShape(14.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
                         Text(
                             text = "¿Trabajas en Viña del Mar?",
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                            color = TextPrimary
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = "Puedes precargar las 6 comunas principales con un toque y luego ajustar los montos si cambian.",
-                            fontSize = 12.sp
+                            fontSize = 12.sp,
+                            color = TextSecondary
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Button(
@@ -165,7 +193,8 @@ private fun MisRutasTab(
                                         snackbarHostState.showSnackbar("Se crearon $count rutas de Viña del Mar")
                                     }
                                 }
-                            }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = SlateDark)
                         ) {
                             Text("Crear rutas de Viña automáticamente")
                         }
@@ -178,9 +207,10 @@ private fun MisRutasTab(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = CardWhite),
+                border = BorderStroke(1.dp, BorderSubtle),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column(
                     modifier = Modifier.padding(14.dp),
@@ -194,18 +224,20 @@ private fun MisRutasTab(
                         Text(
                             text = "Agregar nueva ruta",
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary
                         )
                         TextButton(onClick = { usarNombreLibre = !usarNombreLibre }) {
                             Text(
                                 text = if (usarNombreLibre) "Elegir comuna" else "Nombre libre",
-                                fontSize = 12.sp
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = AccentBrand
                             )
                         }
                     }
 
                     if (!usarNombreLibre) {
-                        // Selector Región
                         ExposedDropdownMenuBox(
                             expanded = regionExpanded,
                             onExpandedChange = { regionExpanded = !regionExpanded }
@@ -226,7 +258,7 @@ private fun MisRutasTab(
                             ) {
                                 regiones.forEach { reg ->
                                     DropdownMenuItem(
-                                        text = { Text(reg.nombre) },
+                                        text = { Text(reg.nombre, color = TextPrimary) },
                                         onClick = {
                                             regionSeleccionada = reg
                                             comunaSeleccionada = ""
@@ -237,7 +269,6 @@ private fun MisRutasTab(
                             }
                         }
 
-                        // Selector Comuna
                         ExposedDropdownMenuBox(
                             expanded = comunaExpanded,
                             onExpandedChange = {
@@ -261,7 +292,7 @@ private fun MisRutasTab(
                             ) {
                                 regionSeleccionada?.comunas.orEmpty().forEach { com ->
                                     DropdownMenuItem(
-                                        text = { Text(com) },
+                                        text = { Text(com, color = TextPrimary) },
                                         onClick = {
                                             comunaSeleccionada = com
                                             comunaExpanded = false
@@ -294,7 +325,8 @@ private fun MisRutasTab(
                         )
                         Text(
                             text = "No conozco el monto bruto (ingresar líquido directo)",
-                            fontSize = 12.sp
+                            fontSize = 12.sp,
+                            color = TextSecondary
                         )
                     }
 
@@ -338,8 +370,8 @@ private fun MisRutasTab(
 
                     Text(
                         text = "Retención vigente (${tasaActual.anio}): ${tasaActual.porcentaje}%",
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        fontSize = 12.sp,
+                        color = TextSecondary
                     )
 
                     val destinoFinal = if (usarNombreLibre) nombreLibre.trim() else comunaSeleccionada.trim()
@@ -365,7 +397,8 @@ private fun MisRutasTab(
                             }
                         },
                         enabled = destinoFinal.isNotEmpty() && costoFinal > 0,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = SlateDark)
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
@@ -381,7 +414,8 @@ private fun MisRutasTab(
                 Text(
                     text = "Rutas configuradas",
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary
                 )
             }
             items(rutas, key = { it.id }) { ruta ->
@@ -389,8 +423,9 @@ private fun MisRutasTab(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+                    colors = CardDefaults.cardColors(containerColor = CardWhite),
+                    border = BorderStroke(1.dp, BorderSubtle),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
                     Row(
                         modifier = Modifier
@@ -399,15 +434,15 @@ private fun MisRutasTab(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(ruta.ruta, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                            Text(ruta.ruta, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = TextPrimary)
                             Text(
                                 text = "Líquido ${Formatters.formatClp(ruta.costoRuta)} · Bruto ${Formatters.formatClp(brutoEst)}",
                                 fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = TextSecondary
                             )
                         }
                         IconButton(onClick = { rutaParaEliminar = ruta }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Eliminar ruta", tint = CrimsonPrimary)
+                            Icon(Icons.Default.Delete, contentDescription = "Eliminar ruta", tint = DeleteMuted)
                         }
                     }
                 }
@@ -418,9 +453,12 @@ private fun MisRutasTab(
     rutaParaEliminar?.let { ruta ->
         AlertDialog(
             onDismissRequest = { rutaParaEliminar = null },
-            title = { Text("Eliminar ruta") },
+            title = { Text("Eliminar ruta", fontWeight = FontWeight.Bold) },
             text = {
-                Text("¿Eliminar la ruta \"${ruta.ruta}\"? Tus viajes ya registrados no se borrarán.")
+                Text(
+                    "¿Eliminar la ruta \"${ruta.ruta}\"? Tus viajes ya registrados no se borrarán.",
+                    color = TextSecondary
+                )
             },
             confirmButton = {
                 TextButton(
@@ -428,7 +466,7 @@ private fun MisRutasTab(
                         viewModel.eliminarRuta(ruta.id)
                         rutaParaEliminar = null
                     }
-                ) { Text("Eliminar", color = CrimsonPrimary, fontWeight = FontWeight.Bold) }
+                ) { Text("Eliminar", color = AccentBrand, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
                 TextButton(onClick = { rutaParaEliminar = null }) { Text("Cancelar") }
@@ -472,7 +510,7 @@ private fun ModificarMontosTab(
         ) {
             Text(
                 text = "Primero agrega rutas en la pestaña Mis Rutas.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = TextSecondary
             )
         }
         return
@@ -488,24 +526,35 @@ private fun ModificarMontosTab(
         item {
             Card(
                 shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                colors = CardDefaults.cardColors(containerColor = CardWhite),
+                border = BorderStroke(1.dp, BorderSubtle),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
-                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "Modo de edición (retención ${tasaActual.porcentaje}%)",
                         fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp
+                        fontSize = 13.sp,
+                        color = TextPrimary
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
                             selected = editarBruto,
                             onClick = { editarBruto = true },
-                            label = { Text("Editar Bruto") }
+                            label = { Text("Editar Bruto") },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = SlateDark,
+                                selectedLabelColor = Color.White
+                            )
                         )
                         FilterChip(
                             selected = !editarBruto,
                             onClick = { editarBruto = false },
-                            label = { Text("Editar Líquido") }
+                            label = { Text("Editar Líquido") },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = SlateDark,
+                                selectedLabelColor = Color.White
+                            )
                         )
                     }
                     Row(
@@ -514,11 +563,11 @@ private fun ModificarMontosTab(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Actualizar viajes de este mes", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                            Text("Actualizar viajes de este mes", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = TextPrimary)
                             Text(
                                 "Recalcula los viajes del mes actual con los nuevos valores",
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                fontSize = 12.sp,
+                                color = TextSecondary
                             )
                         }
                         Switch(
@@ -533,11 +582,12 @@ private fun ModificarMontosTab(
         items(rutas, key = { it.id }) { ruta ->
             Card(
                 shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+                colors = CardDefaults.cardColors(containerColor = CardWhite),
+                border = BorderStroke(1.dp, BorderSubtle),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
-                    Text(ruta.ruta, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(ruta.ruta, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TextPrimary)
                     Spacer(modifier = Modifier.height(6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
@@ -586,7 +636,9 @@ private fun ModificarMontosTab(
                             brutosEditados[r.id] = Formatters.liquidoABruto(r.costoRuta.toDouble(), tasaActual.porcentaje).toString()
                         }
                     },
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    border = BorderStroke(1.dp, BorderSubtle),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary)
                 ) {
                     Text("Restablecer")
                 }
@@ -613,7 +665,8 @@ private fun ModificarMontosTab(
                             }
                         }
                     },
-                    modifier = Modifier.weight(1.4f)
+                    modifier = Modifier.weight(1.4f),
+                    colors = ButtonDefaults.buttonColors(containerColor = SlateDark)
                 ) {
                     Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))

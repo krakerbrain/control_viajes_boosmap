@@ -3,6 +3,7 @@ package com.boosmap.controlviajes
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
@@ -10,9 +11,11 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -26,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -37,8 +41,14 @@ import com.boosmap.controlviajes.ui.screens.AjustesScreen
 import com.boosmap.controlviajes.ui.screens.EstadisticasScreen
 import com.boosmap.controlviajes.ui.screens.InicioScreen
 import com.boosmap.controlviajes.ui.screens.RutasScreen
+import com.boosmap.controlviajes.ui.theme.AccentBrand
+import com.boosmap.controlviajes.ui.theme.AccentSoft
 import com.boosmap.controlviajes.ui.theme.BoosterTheme
-import com.boosmap.controlviajes.ui.theme.CrimsonPrimary
+import com.boosmap.controlviajes.ui.theme.BorderSubtle
+import com.boosmap.controlviajes.ui.theme.CardWhite
+import com.boosmap.controlviajes.ui.theme.SurfaceBg
+import com.boosmap.controlviajes.ui.theme.TextMuted
+import com.boosmap.controlviajes.ui.theme.TextPrimary
 
 private enum class DestinoNav(
     val route: String,
@@ -47,7 +57,7 @@ private enum class DestinoNav(
     val icon: ImageVector
 ) {
     INICIO("inicio", "Inicio", "Booster Viajes", Icons.Default.Home),
-    RUTAS("rutas", "Rutas", "Configurar Rutas", Icons.Default.Route),
+    RUTAS("rutas", "Rutas", "Rutas y Tarifas", Icons.Default.Route),
     ESTADISTICAS("estadisticas", "Estadísticas", "Estadísticas", Icons.Default.BarChart),
     AJUSTES("ajustes", "Ajustes", "Ajustes y Respaldo", Icons.Default.Settings)
 }
@@ -87,30 +97,54 @@ private fun BoosterMainScaffold(viewModel: BoosterViewModel) {
     }
 
     Scaffold(
+        containerColor = SurfaceBg,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = currentDestino.title,
-                        fontWeight = FontWeight.Bold
+            Column {
+                TopAppBar(
+                    title = {
+                        Text(
+                            text = currentDestino.title,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary
+                        )
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = CardWhite,
+                        titleContentColor = TextPrimary
                     )
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = CrimsonPrimary,
-                    titleContentColor = Color.White
                 )
-            )
+                HorizontalDivider(color = BorderSubtle, thickness = 1.dp)
+            }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         bottomBar = {
-            NavigationBar {
-                DestinoNav.entries.forEach { destino ->
-                    NavigationBarItem(
-                        selected = currentRoute == destino.route,
-                        onClick = { navegarA(destino) },
-                        icon = { Icon(destino.icon, contentDescription = destino.label) },
-                        label = { Text(destino.label) }
-                    )
+            Column {
+                HorizontalDivider(color = BorderSubtle, thickness = 1.dp)
+                NavigationBar(
+                    containerColor = CardWhite,
+                    tonalElevation = 0.dp
+                ) {
+                    DestinoNav.entries.forEach { destino ->
+                        val selected = currentRoute == destino.route
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = { navegarA(destino) },
+                            icon = { Icon(destino.icon, contentDescription = destino.label) },
+                            label = {
+                                Text(
+                                    text = destino.label,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                                )
+                            },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = AccentBrand,
+                                selectedTextColor = TextPrimary,
+                                indicatorColor = AccentSoft,
+                                unselectedIconColor = TextMuted,
+                                unselectedTextColor = TextMuted
+                            )
+                        )
+                    }
                 }
             }
         }
@@ -124,7 +158,8 @@ private fun BoosterMainScaffold(viewModel: BoosterViewModel) {
                 InicioScreen(
                     viewModel = viewModel,
                     snackbarHostState = snackbarHostState,
-                    onIrARutas = { navegarA(DestinoNav.RUTAS) }
+                    onIrARutas = { navegarA(DestinoNav.RUTAS) },
+                    onIrAAjustes = { navegarA(DestinoNav.AJUSTES) }
                 )
             }
             composable(DestinoNav.RUTAS.route) {

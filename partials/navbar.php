@@ -97,6 +97,19 @@ $haColaborado = $datos;
     </script>
 </nav>
 <?php
+if ($indice != 'login' && $indice != 'descarga') {
+?>
+    <div class="alert alert-info alert-dismissible fade show mb-2" role="alert" style="font-size: 0.88rem;">
+        <strong>📱 Nueva App Android gratuita (100% local):</strong>
+        Ya puedes instalar la nueva versión en tu teléfono y traer todos tus viajes con tu usuario y clave actual.
+        <strong>La migración desde la web estará disponible solo durante la transición</strong> mientras este sitio siga activo.
+        <a href="<?= $baseUrl . "descarga/index.php" ?>" class="alert-link font-weight-bold">Descargar app Android</a>
+        <button type="button" class="close" data-dismiss="alert" aria-label="Cerrar">
+            <span aria-hidden="true">&times;</span>
+        </button>
+    </div>
+<?php } ?>
+<?php
 if ($indice != 'login' && $indice != 'colaboracion' && !$haColaborado && !$datosUsuario['admin']) {
 ?>
     <div class="alert alert-warning alert-dismissible fade show" role="alert">

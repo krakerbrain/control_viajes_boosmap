@@ -116,8 +116,8 @@ $apkUrl = $baseUrl . "descarga/app-release.apk";
         <div class="card-body d-flex">
             <div class="step-number mr-3">4</div>
             <div>
-                <h6 class="font-weight-bold mb-1">Abrir e Instalar</h6>
-                <p class="mb-0 small text-muted">Abre la app e inicia sesión con el usuario y clave de siempre.</p>
+                <h6 class="font-weight-bold mb-1">Abrir y traer tus datos</h6>
+                <p class="mb-0 small text-muted">Abre la app, toca <b>"Traer mis datos de la cuenta web"</b> e ingresa tu usuario y clave de siempre. <b>Aviso:</b> esta migración estará disponible solo durante la transición mientras la web siga activa; luego podrás guardar tu copia de seguridad en <b>Google Drive</b> desde Ajustes.</p>
             </div>
         </div>
     </div>
