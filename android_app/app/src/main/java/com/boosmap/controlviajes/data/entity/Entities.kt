@@ -120,3 +120,14 @@ data class MesGraficoRow(
     val conteo: Int,
     val ingreso: Long
 )
+
+data class ResumenDiarioRow(
+    @ColumnInfo(name = "fecha_dia") val fechaDia: String,
+    val viajes: Int,
+    @ColumnInfo(name = "monto_viajes") val montoViajes: Long,
+    @ColumnInfo(name = "monto_extras") val montoExtras: Long,
+    @ColumnInfo(name = "monto_peajes") val montoPeajes: Long
+) {
+    val montoLiquidoTotal: Long
+        get() = montoViajes + montoExtras
+}

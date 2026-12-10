@@ -17,6 +17,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -46,6 +47,7 @@ import com.boosmap.controlviajes.ui.theme.AccentSoft
 import com.boosmap.controlviajes.ui.theme.BoosterTheme
 import com.boosmap.controlviajes.ui.theme.BorderSubtle
 import com.boosmap.controlviajes.ui.theme.CardWhite
+import com.boosmap.controlviajes.ui.theme.SlateDark
 import com.boosmap.controlviajes.ui.theme.SurfaceBg
 import com.boosmap.controlviajes.ui.theme.TextMuted
 import com.boosmap.controlviajes.ui.theme.TextPrimary
@@ -116,7 +118,16 @@ private fun BoosterMainScaffold(viewModel: BoosterViewModel) {
                 HorizontalDivider(color = BorderSubtle, thickness = 1.dp)
             }
         },
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        snackbarHost = {
+            SnackbarHost(hostState = snackbarHostState) { data ->
+                Snackbar(
+                    snackbarData = data,
+                    containerColor = SlateDark,
+                    contentColor = Color.White,
+                    actionColor = Color(0xFFFFB4AB)
+                )
+            }
+        },
         bottomBar = {
             Column {
                 HorizontalDivider(color = BorderSubtle, thickness = 1.dp)

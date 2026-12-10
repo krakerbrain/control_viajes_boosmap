@@ -66,6 +66,16 @@ object Formatters {
     fun nombreMes(mes: Int): String = nombresMeses.getOrElse(mes - 1) { "Mes $mes" }
     fun nombreMesCorto(mes: Int): String = nombresMesesCorto.getOrElse(mes - 1) { "$mes" }
 
+    fun nombreDiaSemanaCorto(dayOfWeek: DayOfWeek): String = when (dayOfWeek) {
+        DayOfWeek.MONDAY -> "Lun"
+        DayOfWeek.TUESDAY -> "Mar"
+        DayOfWeek.WEDNESDAY -> "Mié"
+        DayOfWeek.THURSDAY -> "Jue"
+        DayOfWeek.FRIDAY -> "Vie"
+        DayOfWeek.SATURDAY -> "Sáb"
+        DayOfWeek.SUNDAY -> "Dom"
+    }
+
     /**
      * Regla Boosmap / SII Chile:
      * El pago de diciembre se realiza en enero, por lo que aplica la retención del año siguiente.

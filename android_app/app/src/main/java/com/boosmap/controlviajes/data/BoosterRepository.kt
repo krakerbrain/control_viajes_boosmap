@@ -5,6 +5,7 @@ import com.boosmap.controlviajes.data.entity.ExtraEntity
 import com.boosmap.controlviajes.data.entity.MesAnioRow
 import com.boosmap.controlviajes.data.entity.MesGraficoRow
 import com.boosmap.controlviajes.data.entity.PeajeEntity
+import com.boosmap.controlviajes.data.entity.ResumenDiarioRow
 import com.boosmap.controlviajes.data.entity.ResumenPeriodoRow
 import com.boosmap.controlviajes.data.entity.RutaEntity
 import com.boosmap.controlviajes.data.entity.TasaImpuestoEntity
@@ -42,9 +43,13 @@ class BoosterRepository(
         return dao.observeViajesPorRutaMes(yearMonth.format(Formatters.yearMonthFormatter))
     }
 
-    fun observeResumenUltimos6Meses(hoy: YearMonth = YearMonth.now()): Flow<List<MesGraficoRow>> {
-        val desde = hoy.minusMonths(5).format(Formatters.yearMonthFormatter)
+    fun observeResumenUltimosMeses(cantidadMeses: Int, hoy: YearMonth = YearMonth.now()): Flow<List<MesGraficoRow>> {
+        val desde = hoy.minusMonths((cantidadMeses - 1).toLong()).format(Formatters.yearMonthFormatter)
         return dao.observeResumenUltimosMeses(desde)
+    }
+
+    fun observeResumenDiarioMes(yearMonth: YearMonth): Flow<List<ResumenDiarioRow>> {
+        return dao.observeResumenDiarioMes(yearMonth.format(Formatters.yearMonthFormatter))
     }
 
     suspend fun registrarViaje(ruta: RutaEntity, fecha: LocalDate): Long {

@@ -10,6 +10,7 @@ import com.boosmap.controlviajes.data.entity.ExtraEntity
 import com.boosmap.controlviajes.data.entity.MesAnioRow
 import com.boosmap.controlviajes.data.entity.MesGraficoRow
 import com.boosmap.controlviajes.data.entity.PeajeEntity
+import com.boosmap.controlviajes.data.entity.ResumenDiarioRow
 import com.boosmap.controlviajes.data.entity.ResumenPeriodoRow
 import com.boosmap.controlviajes.data.entity.RutaEntity
 import com.boosmap.controlviajes.data.entity.TasaImpuestoEntity
@@ -172,16 +173,47 @@ interface BoosterDao {
     @Query(
         """
         SELECT
-            substr(fecha, 1, 7) AS anio_mes,
-            COUNT(*) AS conteo,
-            COALESCE(SUM(monto), 0) AS ingreso
-        FROM viajes
-        WHERE substr(fecha, 1, 7) >= :desdeAnioMes
-        GROUP BY substr(fecha, 1, 7)
+            substr(v.fecha, 1, 7) AS anio_mes,
+            COUNT(v.id) AS conteo,
+            COALESCE(SUM(v.monto), 0) + COALESCE((
+                SELECT SUM(e.monto) FROM extras e
+                WHERE e.id_viaje IN (
+                    SELECT v2.id FROM viajes v2 WHERE substr(v2.fecha, 1, 7) = substr(v.fecha, 1, 7)
+                )
+            ), 0) AS ingreso
+        FROM viajes v
+        WHERE substr(v.fecha, 1, 7) >= :desdeAnioMes
+        GROUP BY substr(v.fecha, 1, 7)
         ORDER BY anio_mes ASC
         """
     )
     fun observeResumenUltimosMeses(desdeAnioMes: String): Flow<List<MesGraficoRow>>
+
+    @Query(
+        """
+        SELECT
+            substr(v.fecha, 1, 10) AS fecha_dia,
+            COUNT(v.id) AS viajes,
+            COALESCE(SUM(v.monto), 0) AS monto_viajes,
+            COALESCE((
+                SELECT SUM(e.monto) FROM extras e
+                WHERE e.id_viaje IN (
+                    SELECT v2.id FROM viajes v2 WHERE substr(v2.fecha, 1, 10) = substr(v.fecha, 1, 10)
+                )
+            ), 0) AS monto_extras,
+            COALESCE((
+                SELECT SUM(p.monto) FROM peajes p
+                WHERE p.id_viaje IN (
+                    SELECT v2.id FROM viajes v2 WHERE substr(v2.fecha, 1, 10) = substr(v.fecha, 1, 10)
+                )
+            ), 0) AS monto_peajes
+        FROM viajes v
+        WHERE substr(v.fecha, 1, 7) = :anioMes
+        GROUP BY substr(v.fecha, 1, 10)
+        ORDER BY fecha_dia DESC
+        """
+    )
+    fun observeResumenDiarioMes(anioMes: String): Flow<List<ResumenDiarioRow>>
 
     @Query(
         """
