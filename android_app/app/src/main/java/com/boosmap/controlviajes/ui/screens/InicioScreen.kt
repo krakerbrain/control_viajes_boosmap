@@ -5,8 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -93,7 +91,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun InicioScreen(
     viewModel: BoosterViewModel,
@@ -359,49 +357,65 @@ fun InicioScreen(
                             }
                         }
                     } else {
-                        FlowRow(
+                        Column(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            rutas.forEach { ruta ->
-                                Surface(
-                                    onClick = {
-                                        viewModel.registrarViaje(ruta) { insertedId ->
-                                            scope.launch {
-                                                snackbarHostState.currentSnackbarData?.dismiss()
-                                                val res = snackbarHostState.showSnackbar(
-                                                    message = "+1 ${ruta.ruta} (${Formatters.formatClp(ruta.costoRuta)})",
-                                                    actionLabel = "Deshacer",
-                                                    duration = SnackbarDuration.Short
-                                                )
-                                                if (res == SnackbarResult.ActionPerformed) {
-                                                    viewModel.eliminarViaje(insertedId)
+                            rutas.chunked(3).forEach { fila ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    fila.forEach { ruta ->
+                                        Surface(
+                                            onClick = {
+                                                viewModel.registrarViaje(ruta) { insertedId ->
+                                                    scope.launch {
+                                                        snackbarHostState.currentSnackbarData?.dismiss()
+                                                        val res = snackbarHostState.showSnackbar(
+                                                            message = "+1 ${ruta.ruta} (${Formatters.formatClp(ruta.costoRuta)})",
+                                                            actionLabel = "Deshacer",
+                                                            duration = SnackbarDuration.Short
+                                                        )
+                                                        if (res == SnackbarResult.ActionPerformed) {
+                                                            viewModel.eliminarViaje(insertedId)
+                                                        }
+                                                    }
                                                 }
+                                            },
+                                            modifier = Modifier.weight(1f),
+                                            shape = RoundedCornerShape(12.dp),
+                                            color = SurfaceSubtle,
+                                            border = BorderStroke(1.dp, BorderSubtle)
+                                        ) {
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 6.dp, vertical = 10.dp),
+                                                horizontalAlignment = Alignment.CenterHorizontally
+                                            ) {
+                                                Text(
+                                                    text = ruta.ruta,
+                                                    fontSize = 13.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = TextPrimary,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    textAlign = TextAlign.Center
+                                                )
+                                                Text(
+                                                    text = Formatters.formatClp(ruta.costoRuta),
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = AccentBrand,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
                                             }
                                         }
-                                    },
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = SurfaceSubtle,
-                                    border = BorderStroke(1.dp, BorderSubtle)
-                                ) {
-                                    Column(
-                                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally
-                                    ) {
-                                        Text(
-                                            text = ruta.ruta,
-                                            fontSize = 13.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = TextPrimary,
-                                            maxLines = 1
-                                        )
-                                        Text(
-                                            text = Formatters.formatClp(ruta.costoRuta),
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = AccentBrand
-                                        )
+                                    }
+                                    repeat(3 - fila.size) {
+                                        Spacer(modifier = Modifier.weight(1f))
                                     }
                                 }
                             }
