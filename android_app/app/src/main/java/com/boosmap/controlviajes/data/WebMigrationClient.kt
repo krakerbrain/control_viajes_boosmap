@@ -77,7 +77,7 @@ object WebMigrationClient {
         } catch (_: IOException) {
             Result.failure(
                 IOException(
-                    "No se pudo conectar con el servidor. Revisa tu conexión a internet o usa la importación de respaldo local (.json)."
+                    "No se pudo conectar con el servidor. Revisa tu conexión a internet o restaura tu copia de seguridad en Ajustes."
                 )
             )
         } catch (e: Exception) {

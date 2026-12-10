@@ -44,6 +44,17 @@ data class PuntoGraficoMes(
     val ingreso: Long
 )
 
+data class DiaResumenUi(
+    val fecha: LocalDate,
+    val diaSemanaCorto: String,
+    val viajes: Int,
+    val montoViajes: Long,
+    val montoExtras: Long,
+    val montoPeajes: Long
+) {
+    val montoLiquidoTotal: Long get() = montoViajes + montoExtras
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class BoosterViewModel(private val repo: BoosterRepository) : ViewModel() {
 
@@ -185,12 +196,12 @@ class BoosterViewModel(private val repo: BoosterRepository) : ViewModel() {
         .flatMapLatest { ym -> repo.observeViajesPorRutaMes(ym) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val ultimos6Meses: StateFlow<List<PuntoGraficoMes>> = repo
-        .observeResumenUltimos6Meses()
+    val ultimos12Meses: StateFlow<List<PuntoGraficoMes>> = repo
+        .observeResumenUltimosMeses(12)
         .map { rows ->
             val byKey: Map<String, MesGraficoRow> = rows.associateBy { it.anioMes }
             val ahora = YearMonth.now()
-            (5 downTo 0).map { offset ->
+            (11 downTo 0).map { offset ->
                 val ym = ahora.minusMonths(offset.toLong())
                 val key = ym.format(Formatters.yearMonthFormatter)
                 val row = byKey[key]
@@ -200,6 +211,33 @@ class BoosterViewModel(private val repo: BoosterRepository) : ViewModel() {
                     viajes = row?.conteo ?: 0,
                     ingreso = row?.ingreso ?: 0L
                 )
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val resumenDiarioMes: StateFlow<List<DiaResumenUi>> = _mesEstadisticas
+        .flatMapLatest { ym ->
+            repo.observeResumenDiarioMes(ym).map { rows ->
+                val byFecha = rows.associateBy { it.fechaDia }
+                val hoy = LocalDate.now()
+                val ultimoDia = if (ym == YearMonth.now()) {
+                    hoy.dayOfMonth
+                } else {
+                    ym.lengthOfMonth()
+                }
+                (ultimoDia downTo 1).map { dia ->
+                    val fecha = ym.atDay(dia)
+                    val key = fecha.format(Formatters.isoDateFormatter)
+                    val row = byFecha[key]
+                    DiaResumenUi(
+                        fecha = fecha,
+                        diaSemanaCorto = Formatters.nombreDiaSemanaCorto(fecha.dayOfWeek),
+                        viajes = row?.viajes ?: 0,
+                        montoViajes = row?.montoViajes ?: 0L,
+                        montoExtras = row?.montoExtras ?: 0L,
+                        montoPeajes = row?.montoPeajes ?: 0L
+                    )
+                }
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())

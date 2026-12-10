@@ -55,11 +55,6 @@ $haColaborado = $datos;
                 <a class="navbar-brand" style="font-size:14px" href="<?= $baseUrl . "descarga/index.php" ?>">Descarga la
                     App</a>
             </li>
-            <li class="nav-item">
-                <a class="navbar-brand text-warning" style="font-size:14px" href="<?= $baseUrl . "exportar_datos.php" ?>">
-                    <i class="fas fa-file-export mr-1"></i>Exportar mis datos
-                </a>
-            </li>
             <li class="nav-item pt-2">
                 <a class="border navbar-brand px-1" style="font-size:13px" href="#"
                     onclick="confirmarCerrarSesion()">Cerrar Sesión</a>
@@ -101,6 +96,19 @@ $haColaborado = $datos;
         }
     </script>
 </nav>
+<?php
+if ($indice != 'login' && $indice != 'descarga') {
+?>
+    <div class="alert alert-info alert-dismissible fade show mb-2" role="alert" style="font-size: 0.88rem;">
+        <strong>📱 Nueva App Android gratuita (100% local):</strong>
+        Ya puedes instalar la nueva versión en tu teléfono y traer todos tus viajes con tu usuario y clave actual.
+        <strong>La migración desde la web estará disponible solo durante la transición</strong> mientras este sitio siga activo.
+        <a href="<?= $baseUrl . "descarga/index.php" ?>" class="alert-link font-weight-bold">Descargar app Android</a>
+        <button type="button" class="close" data-dismiss="alert" aria-label="Cerrar">
+            <span aria-hidden="true">&times;</span>
+        </button>
+    </div>
+<?php } ?>
 <?php
 if ($indice != 'login' && $indice != 'colaboracion' && !$haColaborado && !$datosUsuario['admin']) {
 ?>

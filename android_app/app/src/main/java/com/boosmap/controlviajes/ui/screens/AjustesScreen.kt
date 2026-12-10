@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -19,15 +18,20 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Percent
-import androidx.compose.material.icons.filled.Upload
+import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -38,6 +42,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -60,9 +65,19 @@ import com.boosmap.controlviajes.data.ParsedBackup
 import com.boosmap.controlviajes.data.entity.TasaImpuestoEntity
 import com.boosmap.controlviajes.ui.BoosterViewModel
 import com.boosmap.controlviajes.ui.components.MigrarCuentaWebDialog
-import com.boosmap.controlviajes.ui.theme.CrimsonPrimary
-import com.boosmap.controlviajes.ui.theme.CrimsonSoft
-import com.boosmap.controlviajes.util.Formatters
+import com.boosmap.controlviajes.ui.theme.AccentBrand
+import com.boosmap.controlviajes.ui.theme.AmberBadge
+import com.boosmap.controlviajes.ui.theme.AmberContainer
+import com.boosmap.controlviajes.ui.theme.BorderSubtle
+import com.boosmap.controlviajes.ui.theme.CardWhite
+import com.boosmap.controlviajes.ui.theme.DeleteMuted
+import com.boosmap.controlviajes.ui.theme.GreenAction
+import com.boosmap.controlviajes.ui.theme.GreenContainer
+import com.boosmap.controlviajes.ui.theme.SlateDark
+import com.boosmap.controlviajes.ui.theme.SurfaceSubtle
+import com.boosmap.controlviajes.ui.theme.TextPrimary
+import com.boosmap.controlviajes.ui.theme.TextSecondary
+import com.boosmap.controlviajes.util.DriveBackupHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -77,41 +92,17 @@ fun AjustesScreen(
     val scope = rememberCoroutineScope()
     val tasas by viewModel.tasasImpuesto.collectAsState()
 
-    var pendingImport by remember { mutableStateOf<ParsedBackup?>(null) }
+    var ultimoRespaldo by remember { mutableStateOf(DriveBackupHelper.obtenerUltimoRespaldo(context)) }
+    val tieneDrive = remember { DriveBackupHelper.tieneGoogleDriveInstalado(context) }
+
+    var pendingRestore by remember { mutableStateOf<ParsedBackup?>(null) }
     var reemplazarTodo by remember { mutableStateOf(true) }
     var showMigrarWebDialog by remember { mutableStateOf(false) }
 
     var showTasaDialog by remember { mutableStateOf(false) }
     var editingTasa by remember { mutableStateOf<TasaImpuestoEntity?>(null) }
 
-    // Launcher: Exportar JSON
-    val exportLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/json")
-    ) { uri ->
-        if (uri != null) {
-            scope.launch {
-                val res = runCatching {
-                    val json = viewModel.generarJsonRespaldo()
-                    withContext(Dispatchers.IO) {
-                        context.contentResolver.openOutputStream(uri)?.use { out ->
-                            out.write(json.toByteArray(Charsets.UTF_8))
-                        } ?: error("No se pudo abrir el archivo de destino")
-                    }
-                }
-                res.fold(
-                    onSuccess = {
-                        snackbarHostState.showSnackbar("Respaldo exportado correctamente")
-                    },
-                    onFailure = { err ->
-                        snackbarHostState.showSnackbar("Error al exportar: ${err.message}")
-                    }
-                )
-            }
-        }
-    }
-
-    // Launcher: Importar JSON (desde web o desde otro celular Android)
-    val importLauncher = rememberLauncherForActivityResult(
+    val restoreLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
@@ -120,17 +111,17 @@ fun AjustesScreen(
                     runCatching {
                         val content = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use {
                             it.readText()
-                        } ?: error("No se pudo leer el archivo")
+                        } ?: error("No se pudo abrir el respaldo seleccionado.")
                         BackupManager.parse(content).getOrThrow()
                     }
                 }
                 parsed.fold(
                     onSuccess = { backup ->
                         reemplazarTodo = true
-                        pendingImport = backup
+                        pendingRestore = backup
                     },
                     onFailure = { err ->
-                        snackbarHostState.showSnackbar(err.message ?: "Archivo de respaldo inválido")
+                        snackbarHostState.showSnackbar(err.message ?: "El archivo seleccionado no es un respaldo válido")
                     }
                 )
             }
@@ -144,73 +135,207 @@ fun AjustesScreen(
         contentPadding = PaddingValues(top = 12.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // --- RESPALDO Y MIGRACIÓN ---
+        // --- CARD 1: COPIA DE SEGURIDAD (GOOGLE DRIVE / RESTAURAR) ---
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = CardWhite),
+                border = BorderStroke(1.dp, BorderSubtle),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column(
                     modifier = Modifier.padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Backup, contentDescription = null, tint = SlateDark)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Copia de seguridad",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary
+                        )
+                    }
+
                     Text(
-                        text = "Respaldo y Migración",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "Tus datos se guardan solo en este teléfono. Si usabas la web, puedes traer todo tu historial directo con tu usuario y clave, o respaldar/restaurar mediante archivo .json.",
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = "Tus datos viven solo en este celular. Guarda una copia en tu Google Drive de vez en cuando para recuperar todo si cambias, pierdes o te roban el teléfono.",
+                        fontSize = 13.sp,
+                        color = TextSecondary
                     )
 
-                    Button(
-                        onClick = { showMigrarWebDialog = true },
+                    Surface(
+                        color = if (ultimoRespaldo != null) GreenContainer else AmberContainer,
+                        shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = if (ultimoRespaldo != null) Icons.Default.CheckCircle else Icons.Default.Info,
+                                contentDescription = null,
+                                tint = if (ultimoRespaldo != null) GreenAction else AmberBadge,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = if (ultimoRespaldo != null) {
+                                    "Último respaldo guardado: $ultimoRespaldo"
+                                } else {
+                                    "Aún no has guardado una copia en tu nube"
+                                },
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (ultimoRespaldo != null) GreenAction else AmberBadge
+                            )
+                        }
+                    }
+
+                    Button(
+                        onClick = {
+                            scope.launch {
+                                val res = runCatching {
+                                    val json = viewModel.generarJsonRespaldo()
+                                    val abrioDrive = DriveBackupHelper.guardarEnGoogleDrive(context, json)
+                                    ultimoRespaldo = DriveBackupHelper.registrarRespaldoAhora(context)
+                                    abrioDrive
+                                }
+                                res.onFailure { err ->
+                                    snackbarHostState.showSnackbar("No se pudo generar el respaldo: ${err.message}")
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = SlateDark)
+                    ) {
+                        Icon(Icons.Default.Backup, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            if (tieneDrive) "Guardar respaldo en Google Drive"
+                            else "Guardar respaldo en la nube"
+                        )
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch {
+                                val res = runCatching {
+                                    val json = viewModel.generarJsonRespaldo()
+                                    DriveBackupHelper.compartirRespaldo(context, json)
+                                    ultimoRespaldo = DriveBackupHelper.registrarRespaldoAhora(context)
+                                }
+                                res.onFailure { err ->
+                                    snackbarHostState.showSnackbar("No se pudo compartir el respaldo: ${err.message}")
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        border = BorderStroke(1.dp, BorderSubtle),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary)
+                    ) {
+                        Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Enviar copia por WhatsApp / Correo")
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            restoreLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        border = BorderStroke(1.dp, BorderSubtle),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary)
+                    ) {
+                        Icon(Icons.Default.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Restaurar respaldo (desde Drive o celular)")
+                    }
+
+                    Text(
+                        text = "Además, Android respalda automáticamente tu base de datos en tu cuenta Google si tienes la copia de seguridad del teléfono activada.",
+                        fontSize = 12.sp,
+                        color = TextSecondary
+                    )
+                }
+            }
+        }
+
+        // --- CARD 2: TRAER DATOS DE LA WEB (TEMPORAL) ---
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = CardWhite),
+                border = BorderStroke(1.dp, BorderSubtle),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.CloudDownload, contentDescription = null, tint = SlateDark)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Cuenta web anterior",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary
+                        )
+                    }
+
+                    Surface(
+                        color = AmberContainer,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(10.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Schedule,
+                                contentDescription = null,
+                                tint = AmberBadge,
+                                modifier = Modifier
+                                    .padding(top = 1.dp)
+                                    .size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Opción temporal de transición: estará disponible solo mientras el sitio web siga activo para cambiarte a Android. Después de traer tus datos, protege tu historial usando la Copia de seguridad en Google Drive.",
+                                fontSize = 12.sp,
+                                color = AmberBadge,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+
+                    OutlinedButton(
+                        onClick = { showMigrarWebDialog = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        border = BorderStroke(1.dp, BorderSubtle),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary)
                     ) {
                         Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Traer datos desde mi cuenta web")
                     }
-
-                    HorizontalDivider()
-
-                    OutlinedButton(
-                        onClick = {
-                            val nombre = "booster_respaldo_${LocalDate.now().format(Formatters.isoDateFormatter)}.json"
-                            exportLauncher.launch(nombre)
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Default.Upload, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Exportar respaldo local (.json)")
-                    }
-
-                    OutlinedButton(
-                        onClick = {
-                            importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Importar respaldo local (.json)")
-                    }
                 }
             }
         }
 
-        // --- TASAS DE RETENCIÓN (ISLR / SII) ---
+        // --- CARD 3: TASAS DE RETENCIÓN (ISLR / SII) ---
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = CardWhite),
+                border = BorderStroke(1.dp, BorderSubtle),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column(
                     modifier = Modifier.padding(14.dp),
@@ -222,12 +347,13 @@ fun AjustesScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Percent, contentDescription = null, tint = CrimsonPrimary)
+                            Icon(Icons.Default.Percent, contentDescription = null, tint = SlateDark)
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "Retención Boleta (SII)",
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                color = TextPrimary
                             )
                         }
                         TextButton(
@@ -236,19 +362,19 @@ fun AjustesScreen(
                                 showTasaDialog = true
                             }
                         ) {
-                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.Add, contentDescription = null, tint = AccentBrand, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Agregar año")
+                            Text("Agregar año", color = AccentBrand, fontWeight = FontWeight.SemiBold)
                         }
                     }
 
                     Text(
                         text = "Los viajes de diciembre usan automáticamente la tasa del año siguiente (ya que se pagan en enero). Puedes editar o agregar años futuros como 2029+.",
                         fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = TextSecondary
                     )
 
-                    HorizontalDivider()
+                    HorizontalDivider(color = BorderSubtle)
 
                     tasas.forEachIndexed { idx, tasa ->
                         Row(
@@ -261,12 +387,13 @@ fun AjustesScreen(
                                 Text(
                                     text = "Año ${tasa.anio}",
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 14.sp
+                                    fontSize = 14.sp,
+                                    color = TextPrimary
                                 )
                                 Text(
                                     text = "Retención ${tasa.porcentaje}% · Factor ${String.format("%.4f", tasa.factor)}",
                                     fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = TextSecondary
                                 )
                             }
                             IconButton(
@@ -275,29 +402,30 @@ fun AjustesScreen(
                                     showTasaDialog = true
                                 }
                             ) {
-                                Icon(Icons.Default.Edit, contentDescription = "Editar año")
+                                Icon(Icons.Default.Edit, contentDescription = "Editar año", tint = TextSecondary)
                             }
                             if (tasas.size > 1) {
                                 IconButton(onClick = { viewModel.eliminarTasaImpuesto(tasa.anio) }) {
-                                    Icon(Icons.Default.Delete, contentDescription = "Eliminar año", tint = CrimsonPrimary)
+                                    Icon(Icons.Default.Delete, contentDescription = "Eliminar año", tint = DeleteMuted)
                                 }
                             }
                         }
                         if (idx < tasas.lastIndex) {
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+                            HorizontalDivider(color = BorderSubtle.copy(alpha = 0.6f))
                         }
                     }
                 }
             }
         }
 
-        // --- ACERCA DE ---
+        // --- CARD 4: ACERCA DE ---
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = CrimsonSoft),
-                border = BorderStroke(1.dp, CrimsonPrimary.copy(alpha = 0.25f))
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = SurfaceSubtle),
+                border = BorderStroke(1.dp, BorderSubtle),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Row(
                     modifier = Modifier.padding(14.dp),
@@ -306,20 +434,20 @@ fun AjustesScreen(
                     Icon(
                         imageVector = Icons.Default.CloudOff,
                         contentDescription = null,
-                        tint = CrimsonPrimary,
-                        modifier = Modifier.size(32.dp)
+                        tint = SlateDark,
+                        modifier = Modifier.size(30.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text(
                             text = "Booster Viajes v${BuildConfig.VERSION_NAME}",
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                            color = TextPrimary
                         )
                         Text(
                             text = "100% offline y gratuita. Tu base de datos vive solo en tu dispositivo, sin cuentas ni servidores externos.",
                             fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = TextSecondary
                         )
                     }
                 }
@@ -327,7 +455,6 @@ fun AjustesScreen(
         }
     }
 
-    // --- DIALOG MIGRACIÓN DIRECTA DESDE WEB ---
     if (showMigrarWebDialog) {
         MigrarCuentaWebDialog(
             viewModel = viewModel,
@@ -339,40 +466,41 @@ fun AjustesScreen(
         )
     }
 
-    // --- DIALOG CONFIRMAR IMPORTACIÓN ---
-    pendingImport?.let { backup ->
+    pendingRestore?.let { backup ->
         AlertDialog(
-            onDismissRequest = { pendingImport = null },
-            title = { Text("Importar respaldo", fontWeight = FontWeight.Bold) },
+            onDismissRequest = { pendingRestore = null },
+            title = { Text("Restaurar copia de seguridad", fontWeight = FontWeight.Bold, color = TextPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = "Origen: ${backup.source.uppercase()}" +
-                            if (backup.exportedAt.isNotEmpty()) "\nFecha: ${backup.exportedAt.take(10)}" else "",
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    if (backup.exportedAt.isNotEmpty()) {
+                        Text(
+                            text = "Respaldo del ${backup.exportedAt.take(10)}",
+                            fontSize = 12.sp,
+                            color = TextSecondary
+                        )
+                    }
                     Text(
                         text = "• ${backup.rutas.size} rutas\n" +
                             "• ${backup.viajesConDetalles.size} viajes\n" +
                             "• ${backup.totalExtras} bonos/extras\n" +
                             "• ${backup.totalPeajes} peajes",
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 14.sp
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp,
+                        color = TextPrimary
                     )
-                    HorizontalDivider()
+                    HorizontalDivider(color = BorderSubtle)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selected = reemplazarTodo, onClick = { reemplazarTodo = true })
                         Column {
-                            Text("Reemplazar todo (recomendado)", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                            Text("Borra los datos actuales del teléfono e importa el archivo.", fontSize = 11.sp)
+                            Text("Reemplazar todo (recomendado)", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = TextPrimary)
+                            Text("Deja el teléfono exactamente como estaba en este respaldo.", fontSize = 12.sp, color = TextSecondary)
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selected = !reemplazarTodo, onClick = { reemplazarTodo = false })
                         Column {
-                            Text("Combinar", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                            Text("Agrega los viajes y rutas nuevas sin borrar lo existente.", fontSize = 11.sp)
+                            Text("Combinar", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = TextPrimary)
+                            Text("Agrega los viajes del respaldo sin borrar los actuales.", fontSize = 12.sp, color = TextSecondary)
                         }
                     }
                 }
@@ -380,33 +508,33 @@ fun AjustesScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        val toImport = backup
+                        val toRestore = backup
                         val replace = reemplazarTodo
-                        pendingImport = null
-                        viewModel.importarRespaldo(toImport, replace) { result ->
+                        pendingRestore = null
+                        viewModel.importarRespaldo(toRestore, replace) { result ->
                             scope.launch {
                                 result.fold(
                                     onSuccess = {
                                         snackbarHostState.showSnackbar(
-                                            "Importación completada: ${toImport.viajesConDetalles.size} viajes y ${toImport.rutas.size} rutas"
+                                            "Respaldo restaurado: ${toRestore.viajesConDetalles.size} viajes y ${toRestore.rutas.size} rutas"
                                         )
                                     },
                                     onFailure = { err ->
-                                        snackbarHostState.showSnackbar("Error al importar: ${err.message}")
+                                        snackbarHostState.showSnackbar("Error al restaurar: ${err.message}")
                                     }
                                 )
                             }
                         }
-                    }
-                ) { Text("Importar") }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = SlateDark)
+                ) { Text("Restaurar") }
             },
             dismissButton = {
-                TextButton(onClick = { pendingImport = null }) { Text("Cancelar") }
+                TextButton(onClick = { pendingRestore = null }) { Text("Cancelar") }
             }
         )
     }
 
-    // --- DIALOG AGREGAR / EDITAR TASA DE IMPUESTO ---
     if (showTasaDialog) {
         val sugerido = (tasas.maxOfOrNull { it.anio } ?: LocalDate.now().year) + 1
         var anioText by remember(editingTasa) { mutableStateOf((editingTasa?.anio ?: sugerido).toString()) }
@@ -417,7 +545,8 @@ fun AjustesScreen(
             title = {
                 Text(
                     if (editingTasa != null) "Editar retención ${editingTasa!!.anio}"
-                    else "Agregar tasa de retención"
+                    else "Agregar tasa de retención",
+                    fontWeight = FontWeight.Bold
                 )
             },
             text = {

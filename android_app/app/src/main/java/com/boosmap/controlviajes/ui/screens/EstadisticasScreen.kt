@@ -4,12 +4,14 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -28,6 +31,7 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DatePicker
@@ -36,6 +40,8 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +52,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,27 +60,39 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.boosmap.controlviajes.ui.BoosterViewModel
+import com.boosmap.controlviajes.ui.DiaResumenUi
 import com.boosmap.controlviajes.ui.PuntoGraficoMes
+import com.boosmap.controlviajes.ui.theme.AccentBrand
+import com.boosmap.controlviajes.ui.theme.AccentSoft
 import com.boosmap.controlviajes.ui.theme.AmberBadge
 import com.boosmap.controlviajes.ui.theme.AmberContainer
 import com.boosmap.controlviajes.ui.theme.BlueChart
-import com.boosmap.controlviajes.ui.theme.CrimsonPrimary
-import com.boosmap.controlviajes.ui.theme.CrimsonSoft
+import com.boosmap.controlviajes.ui.theme.BorderSubtle
+import com.boosmap.controlviajes.ui.theme.CardWhite
+import com.boosmap.controlviajes.ui.theme.SlateDark
+import com.boosmap.controlviajes.ui.theme.SurfaceSubtle
+import com.boosmap.controlviajes.ui.theme.TextMuted
+import com.boosmap.controlviajes.ui.theme.TextPrimary
+import com.boosmap.controlviajes.ui.theme.TextSecondary
 import com.boosmap.controlviajes.util.Formatters
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneOffset
 
 private enum class OrdenTabla { DESTINO_ASC, DESTINO_DESC, CONTEO_DESC, CONTEO_ASC }
+private enum class RangoHistorico(val label: String) { SEIS_MESES("6 meses"), UN_ANIO("1 año") }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -82,7 +101,8 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
     val mesesDisponibles by viewModel.mesesDisponibles.collectAsState()
     val resumenMes by viewModel.resumenMesEstadisticas.collectAsState()
     val viajesPorRuta by viewModel.viajesPorRutaMes.collectAsState()
-    val ultimos6Meses by viewModel.ultimos6Meses.collectAsState()
+    val ultimos12Meses by viewModel.ultimos12Meses.collectAsState()
+    val resumenDiario by viewModel.resumenDiarioMes.collectAsState()
     val tasas by viewModel.tasasImpuesto.collectAsState()
     val rutas by viewModel.rutas.collectAsState()
     val resultadosFiltro by viewModel.resultadosFiltro.collectAsState()
@@ -94,6 +114,16 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
 
     var mesExpanded by remember { mutableStateOf(false) }
     var ordenTabla by remember { mutableStateOf(OrdenTabla.CONTEO_DESC) }
+    var rangoHistorico by remember { mutableStateOf(RangoHistorico.SEIS_MESES) }
+    var soloDiasConViajes by remember { mutableStateOf(true) }
+
+    val puntosGrafico = remember(ultimos12Meses, rangoHistorico) {
+        if (rangoHistorico == RangoHistorico.SEIS_MESES) {
+            ultimos12Meses.takeLast(6)
+        } else {
+            ultimos12Meses
+        }
+    }
 
     val viajesPorRutaOrdenados = remember(viajesPorRuta, ordenTabla) {
         when (ordenTabla) {
@@ -124,13 +154,14 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
         contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // --- SELECTOR DE MES + RESUMEN ---
+        // --- 1. SELECTOR DE MES + RESUMEN MENSUAL ---
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = CardWhite),
+                border = BorderStroke(1.dp, BorderSubtle),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column(
                     modifier = Modifier.padding(14.dp),
@@ -156,7 +187,7 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                         ) {
                             mesesDisponibles.forEach { ym ->
                                 DropdownMenuItem(
-                                    text = { Text("${Formatters.nombreMes(ym.monthValue)} ${ym.year}") },
+                                    text = { Text("${Formatters.nombreMes(ym.monthValue)} ${ym.year}", color = TextPrimary) },
                                     onClick = {
                                         viewModel.seleccionarMesEstadisticas(ym)
                                         mesExpanded = false
@@ -168,8 +199,8 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
 
                     Text(
                         text = "Retención aplicada (${tasaMes.anio}): ${tasaMes.porcentaje}%",
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        fontSize = 12.sp,
+                        color = TextSecondary
                     )
 
                     Row(
@@ -186,6 +217,7 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                                 title = "Bonos/Extras",
                                 value = resumenMes.conteoExtras.toString(),
                                 containerColor = AmberContainer,
+                                titleColor = AmberBadge,
                                 valueColor = AmberBadge,
                                 modifier = Modifier.weight(1f)
                             )
@@ -216,12 +248,16 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                                 title = "Extras Bruto",
                                 value = Formatters.formatClp(extrasBruto),
                                 containerColor = AmberContainer,
+                                titleColor = AmberBadge,
+                                valueColor = AmberBadge,
                                 modifier = Modifier.weight(1f)
                             )
                             StatTile(
                                 title = "Extras Líquido",
                                 value = Formatters.formatClp(resumenMes.montoExtras),
                                 containerColor = AmberContainer,
+                                titleColor = AmberBadge,
+                                valueColor = AmberBadge,
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -234,15 +270,16 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                         StatTile(
                             title = "TOTAL BRUTO",
                             value = Formatters.formatClp(totalBruto),
-                            containerColor = CrimsonSoft,
-                            valueColor = CrimsonPrimary,
+                            containerColor = SurfaceSubtle,
+                            titleColor = TextSecondary,
+                            valueColor = TextPrimary,
                             modifier = Modifier.weight(1f)
                         )
                         StatTile(
                             title = "TOTAL LÍQUIDO",
                             value = Formatters.formatClp(totalLiquido),
-                            containerColor = CrimsonPrimary,
-                            titleColor = Color.White.copy(alpha = 0.85f),
+                            containerColor = SlateDark,
+                            titleColor = Color.White.copy(alpha = 0.8f),
                             valueColor = Color.White,
                             modifier = Modifier.weight(1f)
                         )
@@ -250,7 +287,7 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
 
                     if (resumenMes.conteoPeajes > 0) {
                         Surface(
-                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            color = SurfaceSubtle,
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -261,12 +298,13 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                                 Text(
                                     text = "Peajes (${resumenMes.conteoPeajes}): ${Formatters.formatClp(resumenMes.montoPeajes)}",
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 13.sp
+                                    fontSize = 13.sp,
+                                    color = TextPrimary
                                 )
                                 Text(
-                                    text = "**Los peajes no afectan el total bruto ni líquido**",
-                                    fontSize = 11.sp,
-                                    color = CrimsonPrimary
+                                    text = "Los peajes no afectan el total bruto ni líquido",
+                                    fontSize = 12.sp,
+                                    color = TextSecondary
                                 )
                             }
                         }
@@ -275,52 +313,247 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
             }
         }
 
-        // --- GRÁFICO ÚLTIMOS 6 MESES ---
+        // --- 2. GRÁFICO HISTÓRICO: 6 MESES O 1 AÑO ---
         item {
+            val totalViajesPeriodo = puntosGrafico.sumOf { it.viajes }
+            val totalIngresoPeriodo = puntosGrafico.sumOf { it.ingreso }
+
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = CardWhite),
+                border = BorderStroke(1.dp, BorderSubtle),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
-                    Text(
-                        text = "Últimos 6 meses",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        LegendDot(color = CrimsonPrimary, label = "Ingresos (líq.)")
-                        LegendDot(color = BlueChart, label = "Viajes")
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Evolución mensual",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            RangoHistorico.entries.forEach { opcion ->
+                                val selected = opcion == rangoHistorico
+                                FilterChip(
+                                    selected = selected,
+                                    onClick = { rangoHistorico = opcion },
+                                    label = {
+                                        Text(
+                                            text = opcion.label,
+                                            fontSize = 12.sp,
+                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                                        )
+                                    },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = SlateDark,
+                                        selectedLabelColor = Color.White,
+                                        labelColor = TextSecondary
+                                    ),
+                                    border = FilterChipDefaults.filterChipBorder(
+                                        enabled = true,
+                                        selected = selected,
+                                        borderColor = BorderSubtle
+                                    )
+                                )
+                            }
+                        }
                     }
-                    Spacer(modifier = Modifier.height(12.dp))
-                    SixMonthBarChart(puntos = ultimos6Meses)
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    Text(
+                        text = "Acumulado (${rangoHistorico.label}): $totalViajesPeriodo viajes · ${Formatters.formatClp(totalIngresoPeriodo)} líq.",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TextSecondary
+                    )
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            LegendDot(color = AccentBrand, label = "Ingresos (líq.)")
+                            LegendDot(color = BlueChart, label = "Viajes")
+                        }
+                        Text(
+                            text = "Toca un mes",
+                            fontSize = 11.sp,
+                            color = TextMuted
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    MonthlyBarChart(
+                        puntos = puntosGrafico,
+                        mesSeleccionado = mesSeleccionado,
+                        esAnual = rangoHistorico == RangoHistorico.UN_ANIO,
+                        onSelectMes = { ym -> viewModel.seleccionarMesEstadisticas(ym) }
+                    )
                 }
             }
         }
 
-        // --- TABLA VIAJES POR RUTA DEL MES ---
+        // --- 3. RENDIMIENTO DÍA A DÍA DEL MES SELECCIONADO ---
+        item {
+            val diasConViajes = remember(resumenDiario) { resumenDiario.filter { it.viajes > 0 } }
+            val diasMostrados = if (soloDiasConViajes) diasConViajes else resumenDiario
+            val diasTrabajados = diasConViajes.size
+            val promedioDiario = if (diasTrabajados > 0) {
+                diasConViajes.sumOf { it.montoLiquidoTotal } / diasTrabajados
+            } else 0L
+            val mejorDia = remember(diasConViajes) { diasConViajes.maxByOrNull { it.montoLiquidoTotal } }
+            val maxDiaIngreso = (diasConViajes.maxOfOrNull { it.montoLiquidoTotal } ?: 1L).coerceAtLeast(1L)
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = CardWhite),
+                border = BorderStroke(1.dp, BorderSubtle),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+            ) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Text(
+                        text = "Día a día · ${Formatters.nombreMes(mesSeleccionado.monthValue)} ${mesSeleccionado.year}",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = TextPrimary
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    // Métricas rápidas del mes diario
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        StatTile(
+                            title = "Días trabajados",
+                            value = diasTrabajados.toString(),
+                            modifier = Modifier.weight(0.85f)
+                        )
+                        StatTile(
+                            title = "Promedio / día",
+                            value = Formatters.formatClp(promedioDiario),
+                            modifier = Modifier.weight(1f)
+                        )
+                        StatTile(
+                            title = "Mejor día",
+                            value = mejorDia?.let {
+                                "${it.diaSemanaCorto} ${it.fecha.dayOfMonth}"
+                            } ?: "-",
+                            containerColor = if (mejorDia != null) AccentSoft else SurfaceSubtle,
+                            titleColor = if (mejorDia != null) AccentBrand else TextSecondary,
+                            valueColor = if (mejorDia != null) AccentBrand else TextPrimary,
+                            modifier = Modifier.weight(0.9f)
+                        )
+                    }
+
+                    // Mini gráfico de ritmo diario del mes (1..último día)
+                    if (diasConViajes.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        DailyMonthMiniChart(
+                            diasAsc = resumenDiario.reversed(),
+                            maxIngreso = maxDiaIngreso
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    // Filtro: solo días con viajes vs todos los días del mes
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = soloDiasConViajes,
+                            onClick = { soloDiasConViajes = true },
+                            label = { Text("Con viajes ($diasTrabajados)", fontSize = 12.sp) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = SlateDark,
+                                selectedLabelColor = Color.White,
+                                labelColor = TextSecondary
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = soloDiasConViajes,
+                                borderColor = BorderSubtle
+                            )
+                        )
+                        FilterChip(
+                            selected = !soloDiasConViajes,
+                            onClick = { soloDiasConViajes = false },
+                            label = { Text("Todos los días (${resumenDiario.size})", fontSize = 12.sp) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = SlateDark,
+                                selectedLabelColor = Color.White,
+                                labelColor = TextSecondary
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = !soloDiasConViajes,
+                                borderColor = BorderSubtle
+                            )
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    if (diasMostrados.isEmpty()) {
+                        Text(
+                            text = "Sin viajes registrados en ${Formatters.nombreMes(mesSeleccionado.monthValue)} ${mesSeleccionado.year}.",
+                            fontSize = 13.sp,
+                            color = TextSecondary,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 12.dp),
+                            textAlign = TextAlign.Center
+                        )
+                    } else {
+                        diasMostrados.forEachIndexed { idx, dia ->
+                            DiaResumenRowItem(
+                                dia = dia,
+                                maxIngreso = maxDiaIngreso,
+                                esMejorDia = mejorDia != null && dia.fecha == mejorDia.fecha && dia.viajes > 0
+                            )
+                            if (idx < diasMostrados.lastIndex) {
+                                HorizontalDivider(color = BorderSubtle.copy(alpha = 0.5f))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // --- 4. TABLA VIAJES POR RUTA DEL MES ---
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = CardWhite),
+                border = BorderStroke(1.dp, BorderSubtle),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text(
                         text = "Viajes por ruta (${Formatters.nombreMes(mesSeleccionado.monthValue)})",
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        color = TextPrimary
                     )
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    // Header ordenable
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(CrimsonSoft, RoundedCornerShape(8.dp))
+                            .background(SurfaceSubtle, RoundedCornerShape(8.dp))
                             .padding(horizontal = 10.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -336,12 +569,12 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                                 },
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Destino", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = CrimsonPrimary)
+                            Text("Destino", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = TextPrimary)
                             if (ordenTabla == OrdenTabla.DESTINO_ASC || ordenTabla == OrdenTabla.DESTINO_DESC) {
                                 Icon(
                                     imageVector = if (ordenTabla == OrdenTabla.DESTINO_ASC) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward,
                                     contentDescription = null,
-                                    tint = CrimsonPrimary,
+                                    tint = TextPrimary,
                                     modifier = Modifier.size(14.dp)
                                 )
                             }
@@ -359,12 +592,12 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                             horizontalArrangement = Arrangement.End,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Viajes", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = CrimsonPrimary)
+                            Text("Viajes", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = TextPrimary)
                             if (ordenTabla == OrdenTabla.CONTEO_ASC || ordenTabla == OrdenTabla.CONTEO_DESC) {
                                 Icon(
                                     imageVector = if (ordenTabla == OrdenTabla.CONTEO_ASC) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward,
                                     contentDescription = null,
-                                    tint = CrimsonPrimary,
+                                    tint = TextPrimary,
                                     modifier = Modifier.size(14.dp)
                                 )
                             }
@@ -373,7 +606,7 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                             text = "Líquido",
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
-                            color = CrimsonPrimary,
+                            color = TextPrimary,
                             textAlign = TextAlign.End,
                             modifier = Modifier.weight(1f)
                         )
@@ -383,7 +616,7 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                         Text(
                             text = "Sin viajes en este mes.",
                             fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = TextSecondary,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 16.dp),
@@ -394,26 +627,29 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                    .padding(horizontal = 10.dp, vertical = 9.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(row.destino, fontSize = 13.sp, modifier = Modifier.weight(1.4f))
+                                Text(row.destino, fontSize = 13.sp, color = TextPrimary, modifier = Modifier.weight(1.4f))
                                 Text(
                                     row.conteo.toString(),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp,
+                                    color = TextPrimary,
                                     textAlign = TextAlign.End,
                                     modifier = Modifier.weight(0.8f)
                                 )
                                 Text(
                                     Formatters.formatClp(row.ingreso),
                                     fontSize = 13.sp,
+                                    color = TextPrimary,
+                                    fontWeight = FontWeight.Medium,
                                     textAlign = TextAlign.End,
                                     modifier = Modifier.weight(1f)
                                 )
                             }
                             if (idx < viajesPorRutaOrdenados.lastIndex) {
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+                                HorizontalDivider(color = BorderSubtle.copy(alpha = 0.6f))
                             }
                         }
                     }
@@ -421,13 +657,14 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
             }
         }
 
-        // --- FILTROS PERSONALIZADOS (RUTA + RANGO DE FECHAS) ---
+        // --- 5. FILTROS PERSONALIZADOS (RUTA + RANGO DE FECHAS) ---
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = CardWhite),
+                border = BorderStroke(1.dp, BorderSubtle),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Row(
@@ -438,17 +675,19 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.FilterList, contentDescription = null, tint = CrimsonPrimary)
+                            Icon(Icons.Default.FilterList, contentDescription = null, tint = SlateDark)
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = "Filtros por ruta y fecha",
                                 style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                color = TextPrimary
                             )
                         }
                         Icon(
                             imageVector = if (filtrosAbiertos) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                            contentDescription = null
+                            contentDescription = null,
+                            tint = TextSecondary
                         )
                     }
 
@@ -474,7 +713,7 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                                 onDismissRequest = { filtroRutaExpanded = false }
                             ) {
                                 DropdownMenuItem(
-                                    text = { Text("Todas las rutas") },
+                                    text = { Text("Todas las rutas", color = TextPrimary) },
                                     onClick = {
                                         filtroRuta = ""
                                         filtroRutaExpanded = false
@@ -482,7 +721,7 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                                 )
                                 rutas.forEach { r ->
                                     DropdownMenuItem(
-                                        text = { Text(r.ruta) },
+                                        text = { Text(r.ruta, color = TextPrimary) },
                                         onClick = {
                                             filtroRuta = r.ruta
                                             filtroRutaExpanded = false
@@ -501,25 +740,31 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                             OutlinedButton(
                                 onClick = { pickFechaTarget = "desde" },
                                 modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(10.dp)
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, BorderSubtle),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary)
                             ) {
-                                Icon(Icons.Default.CalendarToday, contentDescription = null, modifier = Modifier.size(15.dp))
+                                Icon(Icons.Default.CalendarToday, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(15.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
                                     text = filtroDesde?.format(Formatters.displayDateSlashFormatter) ?: "Desde",
-                                    fontSize = 12.sp
+                                    fontSize = 12.sp,
+                                    color = TextPrimary
                                 )
                             }
                             OutlinedButton(
                                 onClick = { pickFechaTarget = "hasta" },
                                 modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(10.dp)
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, BorderSubtle),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary)
                             ) {
-                                Icon(Icons.Default.CalendarToday, contentDescription = null, modifier = Modifier.size(15.dp))
+                                Icon(Icons.Default.CalendarToday, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(15.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
                                     text = filtroHasta?.format(Formatters.displayDateSlashFormatter) ?: "Hasta",
-                                    fontSize = 12.sp
+                                    fontSize = 12.sp,
+                                    color = TextPrimary
                                 )
                             }
                         }
@@ -537,12 +782,15 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                                     filtroHasta = null
                                     viewModel.limpiarFiltro()
                                 },
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f),
+                                border = BorderStroke(1.dp, BorderSubtle),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary)
                             ) { Text("Limpiar") }
 
                             Button(
                                 onClick = { viewModel.aplicarFiltro(filtroRuta, filtroDesde, filtroHasta) },
-                                modifier = Modifier.weight(1.3f)
+                                modifier = Modifier.weight(1.3f),
+                                colors = ButtonDefaults.buttonColors(containerColor = SlateDark)
                             ) {
                                 Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -556,7 +804,7 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                             val sumaIngreso = resultadosFiltro.sumOf { it.ingreso }
 
                             Surface(
-                                color = CrimsonSoft,
+                                color = SurfaceSubtle,
                                 shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -570,13 +818,13 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                                         text = "Viajes: $sumaViajes",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp,
-                                        color = CrimsonPrimary
+                                        color = TextPrimary
                                     )
                                     Text(
                                         text = "Total (líq.): ${Formatters.formatClp(sumaIngreso)}",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp,
-                                        color = CrimsonPrimary
+                                        color = AccentBrand
                                     )
                                 }
                             }
@@ -587,7 +835,7 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                                 Text(
                                     text = "No se encontraron viajes con ese filtro.",
                                     fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = TextSecondary,
                                     modifier = Modifier.padding(vertical = 8.dp)
                                 )
                             } else {
@@ -595,26 +843,28 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 6.dp, vertical = 6.dp),
+                                            .padding(horizontal = 6.dp, vertical = 7.dp),
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
-                                        Text(row.destino, fontSize = 13.sp, modifier = Modifier.weight(1.4f))
+                                        Text(row.destino, fontSize = 13.sp, color = TextPrimary, modifier = Modifier.weight(1.4f))
                                         Text(
                                             "${row.conteo} viaje(s)",
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.SemiBold,
+                                            color = TextPrimary,
                                             textAlign = TextAlign.End,
                                             modifier = Modifier.weight(0.8f)
                                         )
                                         Text(
                                             Formatters.formatClp(row.ingreso),
                                             fontSize = 13.sp,
+                                            color = TextPrimary,
                                             textAlign = TextAlign.End,
                                             modifier = Modifier.weight(1f)
                                         )
                                     }
                                     if (i < resultadosFiltro.lastIndex) {
-                                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+                                        HorizontalDivider(color = BorderSubtle.copy(alpha = 0.6f))
                                     }
                                 }
                             }
@@ -625,7 +875,6 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
         }
     }
 
-    // DatePicker para filtros Desde / Hasta
     pickFechaTarget?.let { target ->
         val initial = (if (target == "desde") filtroDesde else filtroHasta) ?: LocalDate.now()
         val pickerState = rememberDatePickerState(
@@ -642,7 +891,7 @@ fun EstadisticasScreen(viewModel: BoosterViewModel) {
                         }
                         pickFechaTarget = null
                     }
-                ) { Text("Aceptar") }
+                ) { Text("Aceptar", fontWeight = FontWeight.SemiBold) }
             },
             dismissButton = {
                 TextButton(onClick = { pickFechaTarget = null }) { Text("Cancelar") }
@@ -658,9 +907,9 @@ private fun StatTile(
     title: String,
     value: String,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceVariant,
-    titleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    valueColor: Color = MaterialTheme.colorScheme.onSurface
+    containerColor: Color = SurfaceSubtle,
+    titleColor: Color = TextSecondary,
+    valueColor: Color = TextPrimary
 ) {
     Surface(
         color = containerColor,
@@ -668,12 +917,26 @@ private fun StatTile(
         modifier = modifier
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 9.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(text = title, fontSize = 11.sp, color = titleColor, fontWeight = FontWeight.Medium)
+            Text(
+                text = title,
+                fontSize = 11.sp,
+                color = titleColor,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
             Spacer(modifier = Modifier.height(2.dp))
-            Text(text = value, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = valueColor)
+            Text(
+                text = value,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = valueColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
@@ -687,104 +950,291 @@ private fun LegendDot(color: Color, label: String) {
                 .background(color, CircleShape)
         )
         Spacer(modifier = Modifier.width(6.dp))
-        Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(label, fontSize = 12.sp, color = TextSecondary, fontWeight = FontWeight.Medium)
     }
 }
 
 @Composable
-private fun SixMonthBarChart(puntos: List<PuntoGraficoMes>) {
+private fun MonthlyBarChart(
+    puntos: List<PuntoGraficoMes>,
+    mesSeleccionado: YearMonth,
+    esAnual: Boolean,
+    onSelectMes: (YearMonth) -> Unit
+) {
     if (puntos.isEmpty()) return
 
     val maxIngreso = (puntos.maxOfOrNull { it.ingreso } ?: 1L).coerceAtLeast(1L)
     val maxViajes = (puntos.maxOfOrNull { it.viajes } ?: 1).coerceAtLeast(1)
+    val scrollState = rememberScrollState()
 
-    Column(modifier = Modifier.fillMaxWidth()) {
-        // Valores compactos arriba
-        Row(modifier = Modifier.fillMaxWidth()) {
-            puntos.forEach { p ->
-                Column(
-                    modifier = Modifier.weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally
+    // Al cambiar a 1 año, desplazar automáticamente hacia los meses más recientes
+    LaunchedEffect(esAnual, puntos.size) {
+        if (esAnual) {
+            scrollState.scrollTo(scrollState.maxValue)
+        }
+    }
+
+    val rowModifier = if (esAnual) {
+        Modifier
+            .fillMaxWidth()
+            .horizontalScroll(scrollState)
+    } else {
+        Modifier.fillMaxWidth()
+    }
+
+    Row(
+        modifier = rowModifier,
+        horizontalArrangement = if (esAnual) Arrangement.spacedBy(4.dp) else Arrangement.SpaceBetween
+    ) {
+        puntos.forEachIndexed { idx, p ->
+            val seleccionado = p.yearMonth == mesSeleccionado
+            val mostrarAnio = esAnual && (idx == 0 || p.yearMonth.monthValue == 1)
+            val labelMes = if (mostrarAnio) {
+                "${p.labelCorto} '${p.yearMonth.year % 100}"
+            } else {
+                p.labelCorto
+            }
+
+            val colMod = if (esAnual) {
+                Modifier
+                    .width(56.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(if (seleccionado) AccentSoft else Color.Transparent)
+                    .clickable { onSelectMes(p.yearMonth) }
+                    .padding(vertical = 4.dp)
+            } else {
+                Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(if (seleccionado) AccentSoft else Color.Transparent)
+                    .clickable { onSelectMes(p.yearMonth) }
+                    .padding(vertical = 4.dp)
+            }
+
+            Column(
+                modifier = colMod,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = if (p.ingreso > 0) Formatters.formatCompactClp(p.ingreso) else "-",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = AccentBrand,
+                    maxLines = 1
+                )
+                Text(
+                    text = if (p.viajes > 0) "${p.viajes}v" else " ",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = BlueChart,
+                    maxLines = 1
+                )
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                // Par de barras verticales (Ingreso + Viajes)
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(108.dp)
+                        .padding(horizontal = 6.dp)
                 ) {
-                    Text(
-                        text = if (p.ingreso > 0) Formatters.formatCompactClp(p.ingreso) else "-",
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = CrimsonPrimary,
-                        maxLines = 1
+                    val barW = ((size.width - 4.dp.toPx()) / 2f).coerceIn(6.dp.toPx(), 18.dp.toPx())
+                    val gap = 3.dp.toPx()
+                    val centerX = size.width / 2f
+                    val baseY = size.height
+
+                    // Línea base
+                    drawLine(
+                        color = Color(0xFFD5DCE4),
+                        start = Offset(0f, baseY),
+                        end = Offset(size.width, baseY),
+                        strokeWidth = 1.dp.toPx()
                     )
-                    Text(
-                        text = if (p.viajes > 0) "${p.viajes}v" else "",
-                        fontSize = 9.sp,
-                        color = BlueChart,
-                        maxLines = 1
-                    )
+
+                    val ingresoH = (p.ingreso.toFloat() / maxIngreso.toFloat()) * (size.height - 4.dp.toPx())
+                    if (ingresoH > 0f) {
+                        drawRoundRect(
+                            color = AccentBrand,
+                            topLeft = Offset(centerX - barW - gap / 2f, baseY - ingresoH),
+                            size = Size(barW, ingresoH),
+                            cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
+                        )
+                    }
+
+                    val viajesH = (p.viajes.toFloat() / maxViajes.toFloat()) * (size.height - 4.dp.toPx())
+                    if (viajesH > 0f) {
+                        drawRoundRect(
+                            color = BlueChart,
+                            topLeft = Offset(centerX + gap / 2f, baseY - viajesH),
+                            size = Size(barW, viajesH),
+                            cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
+                        )
+                    }
                 }
+
+                Spacer(modifier = Modifier.height(5.dp))
+
+                Text(
+                    text = labelMes,
+                    fontSize = 11.sp,
+                    fontWeight = if (seleccionado) FontWeight.Bold else FontWeight.SemiBold,
+                    color = if (seleccionado) AccentBrand else TextSecondary,
+                    maxLines = 1
+                )
             }
         }
+    }
+}
 
-        Spacer(modifier = Modifier.height(6.dp))
-
-        // Canvas de barras
+@Composable
+private fun DailyMonthMiniChart(
+    diasAsc: List<DiaResumenUi>,
+    maxIngreso: Long
+) {
+    if (diasAsc.isEmpty()) return
+    Column(modifier = Modifier.fillMaxWidth()) {
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(120.dp)
+                .height(64.dp)
         ) {
-            val groupWidth = size.width / puntos.size
-            val barWidth = (groupWidth * 0.28f).coerceAtMost(24.dp.toPx())
-            val gap = 4.dp.toPx()
-            val baselineY = size.height
+            val count = diasAsc.size.coerceAtLeast(1)
+            val slotW = size.width / count
+            val barW = (slotW * 0.65f).coerceAtLeast(2.dp.toPx())
+            val baseY = size.height
 
-            // Líneas guía horizontales
-            for (i in 0..2) {
-                val y = size.height * (i / 2f)
-                drawLine(
-                    color = Color(0xFFE0E0E0),
-                    start = Offset(0f, y),
-                    end = Offset(size.width, y),
-                    strokeWidth = 1.dp.toPx()
-                )
-            }
+            drawLine(
+                color = Color(0xFFD5DCE4),
+                start = Offset(0f, baseY),
+                end = Offset(size.width, baseY),
+                strokeWidth = 1.dp.toPx()
+            )
 
-            puntos.forEachIndexed { index, p ->
-                val centerX = groupWidth * index + groupWidth / 2f
-
-                val ingresoH = (p.ingreso.toFloat() / maxIngreso.toFloat()) * (size.height - 4.dp.toPx())
-                if (ingresoH > 0f) {
+            diasAsc.forEachIndexed { idx, d ->
+                val x = idx * slotW + (slotW - barW) / 2f
+                if (d.montoLiquidoTotal > 0L) {
+                    val h = ((d.montoLiquidoTotal.toFloat() / maxIngreso.toFloat()) * (size.height - 4.dp.toPx()))
+                        .coerceAtLeast(3.dp.toPx())
                     drawRoundRect(
-                        color = CrimsonPrimary,
-                        topLeft = Offset(centerX - barWidth - gap / 2f, baselineY - ingresoH),
-                        size = Size(barWidth, ingresoH),
-                        cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
-                    )
-                }
-
-                val viajesH = (p.viajes.toFloat() / maxViajes.toFloat()) * (size.height - 4.dp.toPx())
-                if (viajesH > 0f) {
-                    drawRoundRect(
-                        color = BlueChart,
-                        topLeft = Offset(centerX + gap / 2f, baselineY - viajesH),
-                        size = Size(barWidth, viajesH),
-                        cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
+                        color = if (d.montoLiquidoTotal == maxIngreso) AccentBrand else SlateDark,
+                        topLeft = Offset(x, baseY - h),
+                        size = Size(barW, h),
+                        cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
                     )
                 }
             }
         }
+        Spacer(modifier = Modifier.height(3.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text("Día 1", fontSize = 10.sp, color = TextMuted)
+            Text("Día ${diasAsc.size / 2}", fontSize = 10.sp, color = TextMuted)
+            Text("Día ${diasAsc.last().fecha.dayOfMonth}", fontSize = 10.sp, color = TextMuted)
+        }
+    }
+}
 
-        Spacer(modifier = Modifier.height(6.dp))
+@Composable
+private fun DiaResumenRowItem(
+    dia: DiaResumenUi,
+    maxIngreso: Long,
+    esMejorDia: Boolean
+) {
+    val ratio = if (dia.montoLiquidoTotal > 0L) {
+        (dia.montoLiquidoTotal.toFloat() / maxIngreso.toFloat()).coerceIn(0.04f, 1f)
+    } else 0f
 
-        // Etiquetas de meses
-        Row(modifier = Modifier.fillMaxWidth()) {
-            puntos.forEach { p ->
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Día de semana + número
+            Column(modifier = Modifier.width(68.dp)) {
                 Text(
-                    text = p.labelCorto,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f)
+                    text = "${dia.diaSemanaCorto} ${dia.fecha.dayOfMonth.toString().padStart(2, '0')}",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    color = if (dia.viajes > 0) TextPrimary else TextMuted
                 )
+            }
+
+            // Viajes + barra visual + extras/peajes
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = if (dia.viajes > 0) "${dia.viajes} viaje(s)" else "Sin viajes",
+                        fontSize = 12.sp,
+                        fontWeight = if (dia.viajes > 0) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (dia.viajes > 0) TextSecondary else TextMuted
+                    )
+                    if (esMejorDia) {
+                        Surface(color = AccentSoft, shape = RoundedCornerShape(4.dp)) {
+                            Text(
+                                text = "Mejor",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = AccentBrand,
+                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                            )
+                        }
+                    }
+                    if (dia.montoExtras > 0L) {
+                        Text(
+                            text = "+Bono ${Formatters.formatClp(dia.montoExtras)}",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = AmberBadge
+                        )
+                    }
+                }
+                if (dia.viajes > 0) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(3.dp))
+                            .background(SurfaceSubtle)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(ratio)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(3.dp))
+                                .background(if (esMejorDia) AccentBrand else SlateDark)
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.width(10.dp))
+
+            // Monto líquido del día
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = if (dia.viajes > 0) Formatters.formatClp(dia.montoLiquidoTotal) else "-",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    color = if (esMejorDia) AccentBrand else if (dia.viajes > 0) TextPrimary else TextMuted
+                )
+                if (dia.montoPeajes > 0L) {
+                    Text(
+                        text = "Peaje ${Formatters.formatClp(dia.montoPeajes)}",
+                        fontSize = 10.sp,
+                        color = TextSecondary
+                    )
+                }
             }
         }
     }

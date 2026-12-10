@@ -4,10 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,6 +25,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -66,6 +64,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -74,23 +73,31 @@ import com.boosmap.controlviajes.data.entity.ViajeListadoRow
 import com.boosmap.controlviajes.ui.BoosterViewModel
 import com.boosmap.controlviajes.ui.PeriodoResumen
 import com.boosmap.controlviajes.ui.components.MigrarCuentaWebDialog
+import com.boosmap.controlviajes.ui.theme.AccentBrand
 import com.boosmap.controlviajes.ui.theme.AmberBadge
 import com.boosmap.controlviajes.ui.theme.AmberContainer
-import com.boosmap.controlviajes.ui.theme.CrimsonPrimary
-import com.boosmap.controlviajes.ui.theme.CrimsonSoft
+import com.boosmap.controlviajes.ui.theme.BorderSubtle
+import com.boosmap.controlviajes.ui.theme.CardWhite
+import com.boosmap.controlviajes.ui.theme.DeleteMuted
 import com.boosmap.controlviajes.ui.theme.GreenAction
+import com.boosmap.controlviajes.ui.theme.SlateDark
+import com.boosmap.controlviajes.ui.theme.SurfaceSubtle
+import com.boosmap.controlviajes.ui.theme.TextMuted
+import com.boosmap.controlviajes.ui.theme.TextPrimary
+import com.boosmap.controlviajes.ui.theme.TextSecondary
 import com.boosmap.controlviajes.util.Formatters
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun InicioScreen(
     viewModel: BoosterViewModel,
     snackbarHostState: SnackbarHostState,
-    onIrARutas: () -> Unit
+    onIrARutas: () -> Unit,
+    onIrAAjustes: () -> Unit
 ) {
     val periodo by viewModel.periodoSeleccionado.collectAsState()
     val resumen by viewModel.resumenPeriodo.collectAsState()
@@ -121,9 +128,10 @@ fun InicioScreen(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = CardWhite),
+                border = BorderStroke(1.dp, BorderSubtle),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Row(
@@ -138,25 +146,33 @@ fun InicioScreen(
                                 label = {
                                     Text(
                                         text = item.label,
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                        textAlign = TextAlign.Center,
                                         modifier = Modifier.fillMaxWidth(),
                                         maxLines = 1
                                     )
                                 },
                                 modifier = Modifier.weight(1f),
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = CrimsonPrimary,
-                                    selectedLabelColor = Color.White
+                                    selectedContainerColor = SlateDark,
+                                    selectedLabelColor = Color.White,
+                                    labelColor = TextSecondary
+                                ),
+                                border = FilterChipDefaults.filterChipBorder(
+                                    enabled = true,
+                                    selected = selected,
+                                    borderColor = BorderSubtle
                                 )
                             )
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         MetricBox(
                             label = "Bruto",
@@ -167,12 +183,12 @@ fun InicioScreen(
                             label = "Líquido",
                             value = Formatters.formatClp(montoLiquido),
                             highlight = true,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1.1f)
                         )
                         MetricBox(
                             label = "Viajes",
                             value = resumen.totalViajes.toString(),
-                            modifier = Modifier.weight(0.7f)
+                            modifier = Modifier.weight(0.65f)
                         )
                     }
 
@@ -189,9 +205,9 @@ fun InicioScreen(
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
                                     Text(
-                                        text = "*Incluye ${resumen.conteoExtras} bono(s): ${Formatters.formatClp(resumen.montoExtras)}",
+                                        text = "Incluye ${resumen.conteoExtras} bono(s): ${Formatters.formatClp(resumen.montoExtras)}",
                                         color = AmberBadge,
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                     )
@@ -200,13 +216,14 @@ fun InicioScreen(
                             if (resumen.conteoPeajes > 0) {
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Surface(
-                                    color = MaterialTheme.colorScheme.surfaceVariant,
+                                    color = SurfaceSubtle,
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
                                     Text(
                                         text = "Peajes: ${Formatters.formatClp(resumen.montoPeajes)}",
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        fontSize = 11.sp,
+                                        color = TextSecondary,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                     )
                                 }
@@ -221,9 +238,10 @@ fun InicioScreen(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = CardWhite),
+                border = BorderStroke(1.dp, BorderSubtle),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Row(
@@ -234,24 +252,30 @@ fun InicioScreen(
                         Text(
                             text = "Registrar viaje",
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            color = TextPrimary
                         )
                         val esHoy = fechaRegistro == LocalDate.now()
                         OutlinedButton(
                             onClick = { showDatePicker = true },
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                            shape = RoundedCornerShape(10.dp)
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, BorderSubtle),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.CalendarToday,
                                 contentDescription = "Cambiar fecha",
+                                tint = TextSecondary,
                                 modifier = Modifier.size(15.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = (if (esHoy) "Hoy · " else "") +
                                     fechaRegistro.format(Formatters.displayDateSlashFormatter),
-                                fontSize = 12.sp
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = TextPrimary
                             )
                         }
                     }
@@ -262,35 +286,49 @@ fun InicioScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(CrimsonSoft, RoundedCornerShape(12.dp))
+                                .background(SurfaceSubtle, RoundedCornerShape(12.dp))
                                 .padding(14.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Route,
                                 contentDescription = null,
-                                tint = CrimsonPrimary,
-                                modifier = Modifier.size(32.dp)
+                                tint = SlateDark,
+                                modifier = Modifier.size(30.dp)
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = "Aún no tienes rutas configuradas",
+                                text = "Comienza configurando tus rutas",
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                fontSize = 15.sp,
+                                color = TextPrimary
                             )
                             Text(
-                                text = "Crea tus rutas para registrar viajes en un toque.",
+                                text = "Si ya usabas la web, trae tu historial ahora (disponible solo durante la transición).",
                                 fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = TextSecondary,
+                                textAlign = TextAlign.Center
                             )
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(12.dp))
                             Button(
                                 onClick = { showMigrarWebDialog = true },
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(containerColor = SlateDark)
                             ) {
                                 Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text("Traer mis datos de la cuenta web")
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                            OutlinedButton(
+                                onClick = onIrAAjustes,
+                                modifier = Modifier.fillMaxWidth(),
+                                border = BorderStroke(1.dp, BorderSubtle),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary)
+                            ) {
+                                Icon(Icons.Default.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Restaurar respaldo (Google Drive)")
                             }
                             Spacer(modifier = Modifier.height(6.dp))
                             OutlinedButton(
@@ -304,57 +342,80 @@ fun InicioScreen(
                                         }
                                     }
                                 },
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth(),
+                                border = BorderStroke(1.dp, BorderSubtle),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary)
                             ) {
                                 Text("¿Eres de Viña? Crear rutas automáticamente")
                             }
-                            Spacer(modifier = Modifier.height(6.dp))
-                            OutlinedButton(
+                            Spacer(modifier = Modifier.height(4.dp))
+                            TextButton(
                                 onClick = onIrARutas,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("Configurar comunas manualmente")
+                                Text("Configurar comunas manualmente", color = TextSecondary, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     } else {
-                        FlowRow(
+                        Column(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            rutas.forEach { ruta ->
-                                Button(
-                                    onClick = {
-                                        viewModel.registrarViaje(ruta) { insertedId ->
-                                            scope.launch {
-                                                snackbarHostState.currentSnackbarData?.dismiss()
-                                                val res = snackbarHostState.showSnackbar(
-                                                    message = "+1 ${ruta.ruta} (${Formatters.formatClp(ruta.costoRuta)})",
-                                                    actionLabel = "Deshacer",
-                                                    duration = SnackbarDuration.Short
-                                                )
-                                                if (res == SnackbarResult.ActionPerformed) {
-                                                    viewModel.eliminarViaje(insertedId)
+                            rutas.chunked(3).forEach { fila ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    fila.forEach { ruta ->
+                                        Surface(
+                                            onClick = {
+                                                viewModel.registrarViaje(ruta) { insertedId ->
+                                                    scope.launch {
+                                                        snackbarHostState.currentSnackbarData?.dismiss()
+                                                        val res = snackbarHostState.showSnackbar(
+                                                            message = "+1 ${ruta.ruta} (${Formatters.formatClp(ruta.costoRuta)})",
+                                                            actionLabel = "Deshacer",
+                                                            duration = SnackbarDuration.Short
+                                                        )
+                                                        if (res == SnackbarResult.ActionPerformed) {
+                                                            viewModel.eliminarViaje(insertedId)
+                                                        }
+                                                    }
                                                 }
+                                            },
+                                            modifier = Modifier.weight(1f),
+                                            shape = RoundedCornerShape(12.dp),
+                                            color = SurfaceSubtle,
+                                            border = BorderStroke(1.dp, BorderSubtle)
+                                        ) {
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 6.dp, vertical = 10.dp),
+                                                horizontalAlignment = Alignment.CenterHorizontally
+                                            ) {
+                                                Text(
+                                                    text = ruta.ruta,
+                                                    fontSize = 13.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = TextPrimary,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    textAlign = TextAlign.Center
+                                                )
+                                                Text(
+                                                    text = Formatters.formatClp(ruta.costoRuta),
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = AccentBrand,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
                                             }
                                         }
-                                    },
-                                    shape = RoundedCornerShape(12.dp),
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = CrimsonPrimary)
-                                ) {
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text(
-                                            text = ruta.ruta,
-                                            fontSize = 13.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            maxLines = 1
-                                        )
-                                        Text(
-                                            text = Formatters.formatClp(ruta.costoRuta),
-                                            fontSize = 10.sp,
-                                            color = Color.White.copy(alpha = 0.85f)
-                                        )
+                                    }
+                                    repeat(3 - fila.size) {
+                                        Spacer(modifier = Modifier.weight(1f))
                                     }
                                 }
                             }
@@ -376,12 +437,13 @@ fun InicioScreen(
                 Text(
                     text = "Viajes del mes (${viajesMes.size})",
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary
                 )
                 Text(
-                    text = "Toca + para peaje/bono",
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = "Toca + para peaje o bono",
+                    fontSize = 12.sp,
+                    color = TextSecondary
                 )
             }
         }
@@ -390,7 +452,9 @@ fun InicioScreen(
             item {
                 OutlinedCard(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, BorderSubtle),
+                    colors = CardDefaults.outlinedCardColors(containerColor = CardWhite)
                 ) {
                     Column(
                         modifier = Modifier
@@ -401,14 +465,15 @@ fun InicioScreen(
                         Icon(
                             imageVector = Icons.Default.DirectionsCar,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(36.dp)
+                            tint = TextMuted,
+                            modifier = Modifier.size(34.dp)
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = "Sin viajes registrados este mes",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 13.sp
+                            color = TextSecondary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium
                         )
                     }
                 }
@@ -453,7 +518,7 @@ fun InicioScreen(
                         }
                         showDatePicker = false
                     }
-                ) { Text("Aceptar") }
+                ) { Text("Aceptar", fontWeight = FontWeight.SemiBold) }
             },
             dismissButton = {
                 TextButton(onClick = { showDatePicker = false }) { Text("Cancelar") }
@@ -489,11 +554,12 @@ fun InicioScreen(
     viajeParaEliminar?.let { viaje ->
         AlertDialog(
             onDismissRequest = { viajeParaEliminar = null },
-            title = { Text("Eliminar viaje") },
+            title = { Text("Eliminar viaje", fontWeight = FontWeight.Bold) },
             text = {
                 Text(
                     "¿Eliminar el viaje a ${viaje.destino} del ${Formatters.formatFechaDisplay(viaje.fecha)} " +
-                        "(${Formatters.formatClp(viaje.monto)})?"
+                        "(${Formatters.formatClp(viaje.monto)})?",
+                    color = TextSecondary
                 )
             },
             confirmButton = {
@@ -503,7 +569,7 @@ fun InicioScreen(
                         viajeParaEliminar = null
                     }
                 ) {
-                    Text("Eliminar", color = CrimsonPrimary, fontWeight = FontWeight.Bold)
+                    Text("Eliminar", color = AccentBrand, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -526,16 +592,16 @@ private fun MetricBox(
     ) {
         Text(
             text = label,
-            fontSize = 11.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = FontWeight.Medium
+            fontSize = 12.sp,
+            color = TextSecondary,
+            fontWeight = FontWeight.SemiBold
         )
-        Spacer(modifier = Modifier.height(2.dp))
+        Spacer(modifier = Modifier.height(3.dp))
         Text(
             text = value,
-            fontSize = if (highlight) 20.sp else 17.sp,
+            fontSize = if (highlight) 21.sp else 17.sp,
             fontWeight = FontWeight.Bold,
-            color = if (highlight) CrimsonPrimary else MaterialTheme.colorScheme.onSurface,
+            color = if (highlight) AccentBrand else TextPrimary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -553,8 +619,9 @@ private fun ViajeRowCard(
             .fillMaxWidth()
             .clickable { onAbrirDetalles() },
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+        colors = CardDefaults.cardColors(containerColor = CardWhite),
+        border = BorderStroke(1.dp, BorderSubtle),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
             modifier = Modifier
@@ -567,6 +634,7 @@ private fun ViajeRowCard(
                     text = viaje.destino,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp,
+                    color = TextPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -574,15 +642,15 @@ private fun ViajeRowCard(
                 Text(
                     text = Formatters.formatFechaDisplay(viaje.fecha) + if (hora.isNotEmpty()) " · $hora" else "",
                     fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = TextSecondary
                 )
                 if (viaje.tieneDetalles) {
                     Spacer(modifier = Modifier.height(3.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (viaje.conteoExtras > 0) {
                             Text(
                                 text = "Bono +${Formatters.formatClp(viaje.totalExtras)}",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 color = AmberBadge,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -590,9 +658,9 @@ private fun ViajeRowCard(
                         if (viaje.conteoPeajes > 0) {
                             Text(
                                 text = "Peaje ${Formatters.formatClp(viaje.totalPeajes)}",
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.secondary,
-                                fontWeight = FontWeight.Medium
+                                fontSize = 12.sp,
+                                color = TextSecondary,
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
                     }
@@ -603,6 +671,7 @@ private fun ViajeRowCard(
                 text = Formatters.formatClp(viaje.monto),
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
+                color = TextPrimary,
                 modifier = Modifier.padding(horizontal = 8.dp)
             )
 
@@ -618,7 +687,7 @@ private fun ViajeRowCard(
                 Icon(
                     imageVector = Icons.Default.Delete,
                     contentDescription = "Eliminar viaje",
-                    tint = CrimsonPrimary
+                    tint = DeleteMuted
                 )
             }
         }
@@ -652,18 +721,17 @@ private fun DetallesViajeDialog(
         onDismissRequest = onDismiss,
         title = {
             Column {
-                Text("Detalles del viaje", fontWeight = FontWeight.Bold)
+                Text("Detalles del viaje", fontWeight = FontWeight.Bold, color = TextPrimary)
                 Text(
                     text = "${viaje.destino} · ${Formatters.formatFechaDisplay(viaje.fecha)}",
                     fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = TextSecondary
                 )
             }
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                // Agregar Peaje
-                Text("Agregar Peaje", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                Text("Agregar Peaje", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = TextPrimary)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -684,26 +752,34 @@ private fun DetallesViajeDialog(
                                 montoPeajeText = ""
                             }
                         },
-                        enabled = (montoPeajeText.toIntOrNull() ?: 0) > 0
+                        enabled = (montoPeajeText.toIntOrNull() ?: 0) > 0,
+                        colors = ButtonDefaults.buttonColors(containerColor = SlateDark)
                     ) {
                         Icon(Icons.Default.Add, contentDescription = "Agregar peaje")
                     }
                 }
 
-                HorizontalDivider()
+                HorizontalDivider(color = BorderSubtle)
 
-                // Agregar Bono / Extra
-                Text("Agregar Bono o Extra", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                Text("Agregar Bono o Extra", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = TextPrimary)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(
                         selected = extraEsBruto,
                         onClick = { extraEsBruto = true },
-                        label = { Text("Monto Bruto") }
+                        label = { Text("Monto Bruto") },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = SlateDark,
+                            selectedLabelColor = Color.White
+                        )
                     )
                     FilterChip(
                         selected = !extraEsBruto,
                         onClick = { extraEsBruto = false },
-                        label = { Text("Monto Líquido") }
+                        label = { Text("Monto Líquido") },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = SlateDark,
+                            selectedLabelColor = Color.White
+                        )
                     )
                 }
                 Row(
@@ -726,7 +802,8 @@ private fun DetallesViajeDialog(
                                 montoExtraText = ""
                             }
                         },
-                        enabled = extraInputNum > 0
+                        enabled = extraInputNum > 0,
+                        colors = ButtonDefaults.buttonColors(containerColor = SlateDark)
                     ) {
                         Icon(Icons.Default.Add, contentDescription = "Agregar bono")
                     }
@@ -738,27 +815,26 @@ private fun DetallesViajeDialog(
                         } else {
                             "Equivale a ${Formatters.formatClp(extraConvertido)} bruto (retención ${tasaActual.porcentaje}%)"
                         },
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        fontSize = 12.sp,
+                        color = TextSecondary
                     )
                 }
 
-                // Lista actual de extras y peajes
                 if (extras.isNotEmpty() || peajes.isNotEmpty()) {
-                    HorizontalDivider()
-                    Text("Registrados", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    HorizontalDivider(color = BorderSubtle)
+                    Text("Registrados", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = TextPrimary)
                     extras.forEach { extra ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Bono/Extra · ${Formatters.formatClp(extra.monto)}", fontSize = 13.sp)
+                            Text("Bono/Extra · ${Formatters.formatClp(extra.monto)}", fontSize = 13.sp, color = TextPrimary)
                             IconButton(
                                 onClick = { viewModel.eliminarExtra(extra.id) },
                                 modifier = Modifier.size(30.dp)
                             ) {
-                                Icon(Icons.Default.Delete, contentDescription = "Eliminar extra", tint = CrimsonPrimary)
+                                Icon(Icons.Default.Delete, contentDescription = "Eliminar extra", tint = DeleteMuted)
                             }
                         }
                     }
@@ -768,12 +844,12 @@ private fun DetallesViajeDialog(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Peaje · ${Formatters.formatClp(peaje.monto)}", fontSize = 13.sp)
+                            Text("Peaje · ${Formatters.formatClp(peaje.monto)}", fontSize = 13.sp, color = TextPrimary)
                             IconButton(
                                 onClick = { viewModel.eliminarPeaje(peaje.id) },
                                 modifier = Modifier.size(30.dp)
                             ) {
-                                Icon(Icons.Default.Delete, contentDescription = "Eliminar peaje", tint = CrimsonPrimary)
+                                Icon(Icons.Default.Delete, contentDescription = "Eliminar peaje", tint = DeleteMuted)
                             }
                         }
                     }
@@ -781,7 +857,7 @@ private fun DetallesViajeDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Cerrar") }
+            TextButton(onClick = onDismiss) { Text("Cerrar", fontWeight = FontWeight.SemiBold) }
         }
     )
 }
