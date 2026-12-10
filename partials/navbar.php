@@ -55,11 +55,6 @@ $haColaborado = $datos;
                 <a class="navbar-brand" style="font-size:14px" href="<?= $baseUrl . "descarga/index.php" ?>">Descarga la
                     App</a>
             </li>
-            <li class="nav-item">
-                <a class="navbar-brand text-warning" style="font-size:14px" href="<?= $baseUrl . "exportar_datos.php" ?>">
-                    <i class="fas fa-file-export mr-1"></i>Exportar mis datos
-                </a>
-            </li>
             <li class="nav-item pt-2">
                 <a class="border navbar-brand px-1" style="font-size:13px" href="#"
                     onclick="confirmarCerrarSesion()">Cerrar Sesión</a>

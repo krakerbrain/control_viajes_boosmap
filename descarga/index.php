@@ -73,17 +73,6 @@ $apkUrl = $baseUrl . "descarga/app-release.apk";
         <p class="text-muted small">Sigue estos 4 pasos rápidos para tu celular.</p>
     </div>
 
-    <!-- EXPORTAR RESPALDO PARA ANDROID -->
-    <div class="card shadow-sm border-0 mb-3 install-card">
-        <div class="card-body text-center py-3">
-            <h6 class="font-weight-bold text-danger mb-1"><i class="fas fa-file-export mr-1"></i> Respalda tu historial antes de cambiar</h6>
-            <p class="small text-muted mb-2">Descarga tus rutas, viajes, bonos y peajes en un archivo para importarlos en la app Android sin perder nada.</p>
-            <a class="btn btn-outline-danger btn-sm font-weight-bold" href="<?= $baseUrl ?>exportar_datos.php">
-                <i class="fas fa-download mr-1"></i> Exportar mis datos (.json)
-            </a>
-        </div>
-    </div>
-
     <!-- PASO 1 -->
     <div class="card shadow-sm border-0 mb-3 install-card">
         <div class="card-body d-flex">
